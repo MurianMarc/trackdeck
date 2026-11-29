@@ -12,10 +12,11 @@ public partial class AssetWorkspace : UserControl
     private readonly AssetStore _store;
     private readonly string _page;
     private string _category = "";
-    private readonly ObservableCollection<CustomLabel> _labels = [];
-    private sealed record CustomLabel(string Name, string Value)
+    private readonly ObservableCollection<ExtraField> _extraFields = [];
+    private sealed class ExtraField
     {
-        public string Display => Name + " · " + Value;
+        public string Name { get; set; } = "";
+        public string Value { get; set; } = "";
     }
 
     internal AssetWorkspace(AssetStore store, string page)
@@ -31,6 +32,7 @@ public partial class AssetWorkspace : UserControl
             _ => "Maintenance Record"
         };
         RegisterPanel.Visibility = page == "Assets" ? Visibility.Visible : Visibility.Collapsed;
+        SaveAssetButton.Visibility = RegisterPanel.Visibility;
         AssignmentPanel.Visibility = page == "Assignment" ? Visibility.Visible : Visibility.Collapsed;
         RepairPanel.Visibility = page == "Maintenance" ? Visibility.Visible : Visibility.Collapsed;
         CategoryFilters.Visibility = page == "Assets" ? Visibility.Visible : Visibility.Hidden;
@@ -44,7 +46,7 @@ public partial class AssetWorkspace : UserControl
             TablePanel.Margin = new Thickness(20, 0, 0, 0);
         }
         ShowCategorySelection();
-        PendingLabels.ItemsSource = _labels;
+        ExtraFields.ItemsSource = _extraFields;
         RefreshSelected();
         Try(() => { RefreshChoices(); Refresh(); }, "");
     }
@@ -101,34 +103,43 @@ public partial class AssetWorkspace : UserControl
         string[] defaults = ["Computer", "Projector", "Peripheral", "Network equipment"];
         CategoryInput.ItemsSource = defaults.Concat(assets.Select(asset => asset.Category))
             .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(type => type).ToArray();
-        LabelName.ItemsSource = assets.SelectMany(asset => asset.Labels?.Keys.AsEnumerable() ?? [])
+        ExtraFields.Tag = assets.SelectMany(asset => asset.Labels?.Keys.AsEnumerable() ?? [])
             .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(label => label).ToArray();
     }
 
     private void OpenTypeSuggestions(object sender, TextCompositionEventArgs e) => CategoryInput.IsDropDownOpen = true;
 
-    private void AddLabel(object sender, RoutedEventArgs e) => Try(StageLabel, "Label added to this asset.");
-
-    private void StageLabel()
+    private void ExpandExtraFields(object sender, RoutedEventArgs e)
     {
-        string name = LabelName.Text.Trim();
-        string value = LabelValue.Text.Trim();
-        if (name.Length is 0 or > 40 || value.Length == 0)
-            throw new InvalidOperationException("Enter a label name of up to 40 characters and a value.");
-        string[] builtIn = ["Tag", "Asset tag", "Name", "Asset name", "Category", "Type", "Asset type",
-            "Location", "Status", "Assignee", "Assigned to", "Repair note"];
-        if (builtIn.Contains(name, StringComparer.OrdinalIgnoreCase))
-            throw new InvalidOperationException("That label is already a built-in field.");
-        if (_labels.Any(label => label.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidOperationException("This asset already has that label.");
-        _labels.Add(new CustomLabel(name, value));
-        LabelName.Text = "";
-        LabelValue.Clear();
+        if (_extraFields.Count == 0) _extraFields.Add(new ExtraField());
     }
 
-    private void RemoveLabel(object sender, RoutedEventArgs e)
+    private void AddExtraField(object sender, RoutedEventArgs e) => _extraFields.Add(new ExtraField());
+
+    private void RemoveExtraField(object sender, RoutedEventArgs e)
     {
-        if (PendingLabels.SelectedItem is CustomLabel label) _labels.Remove(label);
+        if (sender is Button { DataContext: ExtraField field }) _extraFields.Remove(field);
+        if (_extraFields.Count == 0) CustomLabels.IsExpanded = false;
+    }
+
+    private Dictionary<string, string> CollectExtraFields()
+    {
+        string[] builtIn = ["Tag", "Asset tag", "Name", "Asset name", "Category", "Type", "Asset type",
+            "Location", "Status", "Assignee", "Assigned to", "Repair note"];
+        var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var field in _extraFields)
+        {
+            string name = field.Name.Trim();
+            string value = field.Value.Trim();
+            if (name.Length == 0 && value.Length == 0) continue;
+            if (name.Length is 0 or > 40 || value.Length == 0)
+                throw new InvalidOperationException("Each extra field needs a name of up to 40 characters and a value.");
+            if (builtIn.Contains(name, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException(name + " is already a standard field.");
+            if (!fields.TryAdd(name, value))
+                throw new InvalidOperationException("Enter " + name + " only once.");
+        }
+        return fields;
     }
 
     private void FilterCategory(object sender, RoutedEventArgs e)
@@ -151,16 +162,13 @@ public partial class AssetWorkspace : UserControl
     private void AddAsset(object sender, RoutedEventArgs e) => Try(() =>
     {
         var tag = TagInput.Text.Trim().ToUpperInvariant();
-        if (!string.IsNullOrWhiteSpace(LabelName.Text) || !string.IsNullOrWhiteSpace(LabelValue.Text))
-            StageLabel();
-        _store.Add(tag, NameInput.Text, CategoryInput.Text, LocationInput.Text,
-            _labels.ToDictionary(label => label.Name, label => label.Value, StringComparer.OrdinalIgnoreCase));
+        _store.Add(tag, NameInput.Text, CategoryInput.Text, LocationInput.Text, CollectExtraFields());
         TagInput.Clear();
         NameInput.Clear();
         CategoryInput.SelectedIndex = -1;
         CategoryInput.Text = "";
         LocationInput.Clear();
-        _labels.Clear();
+        _extraFields.Clear();
         CustomLabels.IsExpanded = false;
         RefreshChoices();
         _category = "";

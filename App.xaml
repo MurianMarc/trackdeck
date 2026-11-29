@@ -5,6 +5,179 @@
   <Application.Resources>
     <FontFamily x:Key="TrackDeckBody">./Fonts/#Inter</FontFamily>
     <FontFamily x:Key="TrackDeckWordmark">./Fonts/#Rubik Glitch</FontFamily>
+    <SolidColorBrush x:Key="DropdownBlue" Color="#003566" />
+    <SolidColorBrush x:Key="DropdownNavy" Color="#001D3D" />
+    <SolidColorBrush x:Key="DropdownBorder" Color="#5E97D5" />
+    <SolidColorBrush x:Key="DropdownHover" Color="#295688" />
+    <SolidColorBrush x:Key="DropdownGold" Color="#F4DD6B" />
+    <Style TargetType="Expander">
+      <Setter Property="Foreground" Value="{StaticResource DropdownGold}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Expander">
+            <StackPanel>
+              <ToggleButton IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                            Content="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Header" Background="Transparent" CornerRadius="6" Padding="5,3">
+                      <StackPanel Orientation="Horizontal">
+                        <Path x:Name="Chevron" Data="M 0,0 L 5,5 L 10,0" Stroke="{TemplateBinding Foreground}"
+                              StrokeThickness="2" Margin="0,0,9,0" VerticalAlignment="Center" />
+                        <ContentPresenter RecognizesAccessKey="True" />
+                      </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Header" Property="Background" Value="{StaticResource DropdownHover}" />
+                      </Trigger>
+                      <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Setter TargetName="Header" Property="Background" Value="{StaticResource DropdownHover}" />
+                      </Trigger>
+                      <Trigger Property="IsChecked" Value="True">
+                        <Setter TargetName="Chevron" Property="Data" Value="M 0,5 L 5,0 L 10,5" />
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <ContentPresenter x:Name="ExtraContent" Visibility="Collapsed" ContentSource="Content" />
+            </StackPanel>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsExpanded" Value="True">
+                <Setter TargetName="ExtraContent" Property="Visibility" Value="Visible" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="Background" Value="{StaticResource DropdownBlue}" />
+      <Setter Property="Foreground" Value="{StaticResource DropdownGold}" />
+      <Setter Property="BorderBrush" Value="{StaticResource DropdownBorder}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="ItemContainerStyle">
+        <Setter.Value>
+          <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource DropdownGold}" />
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="ComboBoxItem">
+                  <Border x:Name="Item" Padding="10,7" Background="{StaticResource DropdownNavy}">
+                    <ContentPresenter />
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsHighlighted" Value="True">
+                      <Setter TargetName="Item" Property="Background" Value="{StaticResource DropdownHover}" />
+                    </Trigger>
+                    <Trigger Property="IsSelected" Value="True">
+                      <Setter TargetName="Item" Property="Background" Value="{StaticResource DropdownGold}" />
+                      <Setter Property="Foreground" Value="{StaticResource DropdownNavy}" />
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                      <Setter TargetName="Item" Property="Opacity" Value="0.55" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </Setter.Value>
+      </Setter>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid>
+              <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" />
+              <ToggleButton Focusable="False" ClickMode="Press"
+                            IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                            AutomationProperties.Name="Show options">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border Background="Transparent">
+                      <Path Data="M 0,0 L 5,5 L 10,0" Stroke="{StaticResource DropdownGold}" StrokeThickness="2"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    </Border>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <ContentPresenter x:Name="SelectedItem" IsHitTestVisible="False" Margin="10,4,32,4"
+                                VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}"
+                                ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" />
+              <TextBox x:Name="PART_EditableTextBox" Visibility="Collapsed" Margin="10,3,32,3"
+                       Background="Transparent" Foreground="{TemplateBinding Foreground}"
+                       CaretBrush="{StaticResource DropdownGold}" SelectionBrush="{StaticResource DropdownGold}"
+                       SelectionTextBrush="{StaticResource DropdownNavy}" SelectionOpacity="1"
+                       IsReadOnly="{TemplateBinding IsReadOnly}" VerticalContentAlignment="Center">
+                <TextBox.Template>
+                  <ControlTemplate TargetType="TextBox">
+                    <Border Background="Transparent">
+                      <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
+                    </Border>
+                  </ControlTemplate>
+                </TextBox.Template>
+              </TextBox>
+              <Popup x:Name="PART_Popup" Placement="Bottom" Focusable="False" AllowsTransparency="True"
+                     IsOpen="{TemplateBinding IsDropDownOpen}">
+                <Border Background="{StaticResource DropdownNavy}" BorderBrush="{StaticResource DropdownBorder}"
+                        BorderThickness="2" CornerRadius="6" Padding="3" MinWidth="{TemplateBinding ActualWidth}"
+                        MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer.Resources>
+                      <Style TargetType="ScrollBar">
+                        <Setter Property="Width" Value="12" />
+                        <Setter Property="Template">
+                          <Setter.Value>
+                            <ControlTemplate TargetType="ScrollBar">
+                              <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                  <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" />
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                  <Thumb>
+                                    <Thumb.Template>
+                                      <ControlTemplate TargetType="Thumb">
+                                        <Border Background="{StaticResource DropdownBorder}" CornerRadius="4" Margin="2" />
+                                      </ControlTemplate>
+                                    </Thumb.Template>
+                                  </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                  <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" />
+                                </Track.IncreaseRepeatButton>
+                              </Track>
+                            </ControlTemplate>
+                          </Setter.Value>
+                        </Setter>
+                      </Style>
+                    </ScrollViewer.Resources>
+                    <ItemsPresenter />
+                  </ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsEditable" Value="True">
+                <Setter TargetName="SelectedItem" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource DropdownGold}" />
+              </Trigger>
+              <Trigger Property="IsDropDownOpen" Value="True">
+                <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource DropdownGold}" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Frame" Property="Opacity" Value="0.55" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="PrototypeHotspot" TargetType="Button">
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Template">

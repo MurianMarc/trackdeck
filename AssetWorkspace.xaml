@@ -183,6 +183,9 @@
         </DataGrid>
         </Border>
         <Border x:Name="EditorPanel" Grid.Column="1" BorderBrush="#5E97D5" BorderThickness="5" CornerRadius="12" Padding="18">
+          <DockPanel>
+          <Button x:Name="SaveAssetButton" DockPanel.Dock="Bottom" Content="Save asset"
+                  Margin="0,12,0,0" Click="AddAsset" />
           <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel>
             <TextBlock x:Name="EditorTitle" FontSize="32" FontWeight="Bold" Margin="0,0,0,12" />
@@ -204,26 +207,47 @@
               <TextBox x:Name="NameInput" MaxLength="100" />
               <Label Content="Asset type" Target="{Binding ElementName=CategoryInput}" Foreground="White" />
               <ComboBox x:Name="CategoryInput" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
-                        MinHeight="42" Margin="0,4,0,14" Padding="8" FontSize="20" Foreground="#003566"
+                        MinHeight="42" Margin="0,4,0,14" FontSize="20"
                         AutomationProperties.Name="Asset type" PreviewTextInput="OpenTypeSuggestions"
                         ToolTip="Choose a type or type a new one" />
               <Label Content="Location" Target="{Binding ElementName=LocationInput}" Foreground="White" />
               <TextBox x:Name="LocationInput" MaxLength="80" />
-              <Expander x:Name="CustomLabels" Header="+ Custom labels" Foreground="#F4DD6B" Margin="0,0,0,12">
+              <Expander x:Name="CustomLabels" Header="Extra fields (optional)" Foreground="#F4DD6B"
+                        Expanded="ExpandExtraFields" Margin="0,0,0,10">
                 <StackPanel Margin="0,8,0,0">
-                  <Label Content="Label name" Target="{Binding ElementName=LabelName}" Foreground="White" />
-                  <ComboBox x:Name="LabelName" IsEditable="True" IsTextSearchEnabled="True"
-                            AutomationProperties.Name="Custom label name" MinHeight="39" FontSize="18"
-                            Foreground="#003566" ToolTip="Choose a label or enter a new name, such as Serial number" />
-                  <Label Content="Value" Target="{Binding ElementName=LabelValue}" Foreground="White" />
-                  <TextBox x:Name="LabelValue" MaxLength="120" />
-                  <Button Content="Add label" Click="AddLabel" />
-                  <ListBox x:Name="PendingLabels" Background="#001D3D" Foreground="White" MaxHeight="110"
-                           AutomationProperties.Name="Labels for this asset" DisplayMemberPath="Display" />
-                  <Button Content="Remove selected label" Click="RemoveLabel" />
+                  <TextBlock Text="Example: Serial number → SN-014" FontSize="16" Foreground="#A8D0F5"
+                             TextWrapping="Wrap" Margin="0,0,0,10" />
+                  <ItemsControl x:Name="ExtraFields">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Background="#001D3D" BorderBrush="#5E97D5" BorderThickness="1"
+                                CornerRadius="9" Margin="0,0,0,10" Padding="10">
+                          <StackPanel>
+                            <DockPanel>
+                              <Button DockPanel.Dock="Right" Content="×" Click="RemoveExtraField"
+                                      AutomationProperties.Name="Remove this field"
+                                      ToolTip="Remove this field" Background="#001D3D" Foreground="#D3E9FD"
+                                      Padding="7,0" Margin="0" FontSize="18" />
+                              <Label Content="Field name" Target="{Binding ElementName=FieldName}" Foreground="White"
+                                     FontSize="17" Padding="0,4,0,5" />
+                            </DockPanel>
+                            <ComboBox x:Name="FieldName" IsEditable="True" IsTextSearchEnabled="True"
+                                      ItemsSource="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                      Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                      MinHeight="34" FontSize="17" />
+                            <Label Content="Value" Target="{Binding ElementName=FieldValue}" Foreground="White"
+                                   FontSize="17" Padding="0,6,0,0" />
+                            <TextBox x:Name="FieldValue" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                     MaxLength="120" FontSize="17" Padding="6" Margin="0,4,0,0" />
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Button Content="+ Add another field" Click="AddExtraField" Background="#003566"
+                          Foreground="#F4DD6B" FontSize="17" />
                 </StackPanel>
               </Expander>
-              <Button Content="Save asset" Click="AddAsset" />
             </StackPanel>
             <StackPanel x:Name="AssignmentPanel">
               <Label Content="New location" Target="{Binding ElementName=MoveInput}" Foreground="White" />
@@ -242,6 +266,7 @@
             </StackPanel>
           </StackPanel>
           </ScrollViewer>
+          </DockPanel>
         </Border>
       </Grid>
       <TextBlock x:Name="Feedback" Grid.Row="3" VerticalAlignment="Center" TextWrapping="Wrap"
