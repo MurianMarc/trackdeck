@@ -1,4 +1,8 @@
-# TrackDeck Beta 2.5 draft
+# TrackDeck Beta 2.5
+
+Beta 2.5 prepares the database design while TrackDeck continues to use JSON. See [the database draft](Database/README.md) for the schema and future cutover stages.
+
+## Planned dashboard work
 
 Replace the dashboard's sample numbers with counts from the saved asset register. Use Available, Assigned, and Under maintenance as the status groups.
 

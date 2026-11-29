@@ -32,7 +32,8 @@ internal sealed class AssetStore
         var assets = JsonSerializer.Deserialize<Asset[]>(File.ReadAllText(_path));
         if (assets is null || assets.Any(a => a is null || string.IsNullOrWhiteSpace(a.Tag)
             || a.Name is null || a.Category is null || a.Location is null
-            || a.AssignedTo is null || a.RepairNote is null)
+            || a.AssignedTo is null || a.RepairNote is null
+            || a.Labels?.Any(label => string.IsNullOrWhiteSpace(label.Key) || label.Value is null) == true)
             || assets.Select(a => a.Tag).Distinct(StringComparer.OrdinalIgnoreCase).Count() != assets.Length)
             throw new JsonException("Invalid asset data.");
         return assets;
@@ -43,24 +44,23 @@ internal sealed class AssetStore
     {
         using var writeLock = LockForWrite();
         var assets = Assets;
-        var type = Required(category, "Asset type");
-        if (type.Length > 60) throw new InvalidOperationException("Asset type can be up to 60 characters.");
+        var type = Required(category, "Asset type", 60);
         type = assets.Select(a => a.Category).FirstOrDefault(c => c.Equals(type, StringComparison.OrdinalIgnoreCase)) ?? type;
-        var asset = new Asset(Required(tag, "Asset tag").ToUpperInvariant(), Required(name, "Name"),
-            type, Required(location, "Location"), Labels: labels is { Count: > 0 } ? new(labels) : null);
+        var asset = new Asset(Required(tag, "Asset tag", 40).ToUpperInvariant(), Required(name, "Name", 100),
+            type, Required(location, "Location", 80), Labels: labels is { Count: > 0 } ? new(labels) : null);
         if (assets.Any(a => string.Equals(a.Tag, asset.Tag, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException("That asset tag already exists.");
         Save([.. assets, asset]);
     }
 
     public void Move(string tag, string location) =>
-        Change(tag, a => a with { Location = Required(location, "Location") });
+        Change(tag, a => a with { Location = Required(location, "Location", 80) });
 
     public void Assign(string tag, string name) => Change(tag, a =>
     {
         if (a.RepairNote.Length > 0)
             throw new InvalidOperationException("Close the repair before assigning this asset.");
-        return a with { AssignedTo = Required(name, "Assignee") };
+        return a with { AssignedTo = Required(name, "Assignee", 100) };
     });
 
     public void Return(string tag) => Change(tag, a => a with { AssignedTo = "" });
@@ -68,7 +68,7 @@ internal sealed class AssetStore
     {
         if (a.RepairNote.Length > 0)
             throw new InvalidOperationException("This asset already has an open repair.");
-        return a with { RepairNote = Required(note, "Repair note") };
+        return a with { RepairNote = Required(note, "Repair note", 300) };
     });
     public void CloseRepair(string tag) => Change(tag, a => a with { RepairNote = "" });
 
@@ -102,10 +102,11 @@ internal sealed class AssetStore
         }
     }
 
-    private static string Required(string value, string label)
+    private static string Required(string value, string label, int limit)
     {
         value = value.Trim();
         if (value.Length == 0) throw new InvalidOperationException(label + " is required.");
+        if (value.Length > limit) throw new InvalidOperationException($"{label} can be up to {limit} characters.");
         return value;
     }
 }
