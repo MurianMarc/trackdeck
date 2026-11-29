@@ -20,4 +20,6 @@ Beta 1.1 closed the wireframe phase.
 | **Beta 2.4** | Added a live dashboard system clock and local login verification. Added first-run account setup and password confirmation. Kept passwords masked and stored salted hashes. Verified invalid credentials cannot open the dashboard and checked midnight rollover. |
 | **Beta 2.5** | Expanded the standby SQLite draft with a complete asset schema, assignment and repair history, login identities, activity, constraints, indexes, and dashboard views. Added the migration checklist and this changelog. TrackDeck continues to use JSON. |
 
-Live dashboard counts and activity remain planned application work. The dedicated Users tab remains planned for 3.0.
+## 3.x · Local database
+
+- **Beta 3.0** moves assets and the local account to SQLite and imports compatible Beta 2 JSON on first run. The dashboard shows live counts and logged activity. It uses Windows time offline and Internet UTC when synchronized. Screen transitions crossfade, the sidebar animates open and closed, and controls use animated highlights. Search filters an in-memory snapshot between edits. The Users tab shows the local account and current assignees. The sidebar's Log out button returns to the landing screen and requires sign-in again.

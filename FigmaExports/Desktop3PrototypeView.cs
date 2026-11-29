@@ -1,133 +1,154 @@
-#nullable enable
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Threading;
+using Microsoft.Data.Sqlite;
 using TrackDeck;
 
 namespace FigmaExports;
 
 public sealed class Desktop3PrototypeView : UserControl
 {
-    private enum TransitionKind { Instant, Fade, MoveIn, MoveOut, Push, SlideIn, SlideOut }
-    private enum Curve { Linear, In, Out, InOut }
-    private sealed record Route(string? Hotspot, int Destination, int Delay, TransitionKind Kind,
-        int X, int Y, int Duration, Curve Curve);
-    private sealed record Screen(Func<UserControl> Create, Route[] Routes);
-
-    private readonly Screen[] _screens;
-
-    private static Screen[] CreateScreens(AssetStore store, LocalAccount account, TimeProvider clock) =>
-    [
-        new(static () => new Desktop3View(), new Route[]
-        {
-            new Route("PrototypeLink1", 1, 0, TransitionKind.Instant, 0, 0, 0, Curve.Linear),
-        }),
-        new(() => new Desktop4View(account), new Route[]
-        {
-            new Route("PrototypeLink1", 2, 0, TransitionKind.Instant, 0, 0, 0, Curve.Linear),
-        }),
-        new(() => new Desktop6View(clock), Array.Empty<Route>()),
-        new(() => new AssetWorkspace(store, "Assets"), Array.Empty<Route>()),
-        new(() => new AssetWorkspace(store, "Assignment"), Array.Empty<Route>()),
-        new(() => new AssetWorkspace(store, "Maintenance"), Array.Empty<Route>()),
-    ];
-
-    private readonly Grid _stage = new() { ClipToBounds = true };
-    private readonly Stack<int> _history = new();
-    private readonly DispatcherTimer _animation = new() { Interval = TimeSpan.FromMilliseconds(16) };
-    private readonly DispatcherTimer _delay = new();
-    private readonly Stopwatch _clock = new();
-    private Grid _current;
-    private Grid? _outgoing;
+    private readonly AssetStore _store;
+    private readonly LocalAccount _account;
+    private readonly TrackDeckClock _clock;
+    private readonly Grid _stage = new() { ClipToBounds = true, Background = new SolidColorBrush(Color.FromRgb(0, 53, 102)) };
     private Grid? _menuLayer;
+    private bool _menuClosing;
     private Button? _menuTrigger;
-    private Route? _waiting;
-    private Action? _draw;
+    private CancellationTokenSource? _sync;
+    private UserControl? _current;
     private int _index;
-    private bool _loaded;
 
     public Desktop3PrototypeView() : this(
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TrackDeck", "Beta2"),
-        TimeProvider.System)
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TrackDeck", "Beta3"),
+        TimeProvider.System,
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TrackDeck", "Beta2"))
     {
     }
 
-    internal Desktop3PrototypeView(string dataDirectory, TimeProvider clock)
+    internal Desktop3PrototypeView(string dataDirectory, TimeProvider time, string? legacyDirectory = null)
     {
-        var store = new AssetStore(Path.Combine(dataDirectory, "assets.json"));
-        var account = new LocalAccount(Path.Combine(dataDirectory, "account.json"));
-        _screens = CreateScreens(store, account, clock);
+        _clock = new TrackDeckClock(time);
+        _store = new AssetStore(dataDirectory, _clock, legacyDirectory);
+        _account = new LocalAccount(_store);
         Width = 1440;
         Height = 1024;
         Content = _stage;
-        _current = BuildScreen(0);
-        _stage.Children.Add(_current);
+        Navigate(0);
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape || _menuLayer is null) return;
             CloseMenu();
             e.Handled = true;
         };
-        _animation.Tick += (_, _) => _draw?.Invoke();
-        _delay.Tick += (_, _) =>
-        {
-            var route = _waiting;
-            StopDelay();
-            if (route is not null) Follow(route);
-        };
         Loaded += (_, _) =>
         {
-            _loaded = true;
-            ScheduleDelay();
+            if (_sync is not null) return;
+            _sync = new CancellationTokenSource();
+            _ = SynchronizeAsync(_sync.Token);
         };
         Unloaded += (_, _) =>
         {
-            _loaded = false;
-            StopDelay();
-            FinishTransition();
-            CloseMenu(restoreFocus: false);
+            _sync?.Cancel();
+            _sync?.Dispose();
+            _sync = null;
+            CloseMenu(restoreFocus: false, animate: false);
         };
     }
 
-    private Grid BuildScreen(int index)
+    private async Task SynchronizeAsync(CancellationToken token)
     {
-        var screen = _screens[index];
-        var view = screen.Create();
-        var layer = new Grid
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(15));
+        try
         {
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Top,
-            RenderTransform = new TranslateTransform()
-        };
-        layer.Children.Add(view);
-        if (view.FindName("MenuButton") is Button menuButton)
-        {
-            menuButton.Click += (_, _) =>
+            do
             {
-                if (ReferenceEquals(layer, _current) && !_animation.IsEnabled) OpenMenu(menuButton);
+                if (await _clock.SynchronizeAsync(token) && !token.IsCancellationRequested)
+                {
+                    // Clock synchronization need not initialize storage ahead of sign-in.
+                    if (_index >= 2)
+                    {
+                        try
+                        {
+                            _store.LogTime("clock_synchronized");
+                            if (_current is Desktop6View active) active.RefreshActivity();
+                        }
+                        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+                        {
+                            System.Diagnostics.Trace.TraceWarning("Could not save a clock synchronization event.");
+                        }
+                    }
+                    if (_current is Desktop6View dashboard) dashboard.RefreshClock();
+                }
+            } while (await timer.WaitForNextTickAsync(token));
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    }
+
+    private void Navigate(int destination, bool animate = true)
+    {
+        if (_current is not null && destination == _index) return;
+        UserControl view;
+        try
+        {
+            view = destination switch
+            {
+                0 => new Desktop3View(),
+                1 => new Desktop4View(_account),
+                2 => new Desktop6View(_clock, _store),
+                3 => new AssetWorkspace(_store, "Assets"),
+                4 => new AssetWorkspace(_store, "Assignment"),
+                5 => new AssetWorkspace(_store, "Maintenance"),
+                6 => new UsersView(_store),
+                _ => throw new ArgumentOutOfRangeException(nameof(destination))
             };
         }
-        foreach (var route in screen.Routes)
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
         {
-            if (route.Hotspot is null) continue;
-            var button = view.FindName(route.Hotspot) as Button;
-            if (button is not null)
-            {
-                button.Click += (_, _) =>
-                {
-                    if (ReferenceEquals(layer, _current)
-                        && (view is not Desktop4View login || login.TrySubmit())) Follow(route);
-                };
-            }
+            MessageBox.Show("TrackDeck could not open its local database or import the saved JSON. The original JSON is still available.",
+                "TrackDeck", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
         }
-        return layer;
+
+        var previous = _current;
+        _index = destination;
+        _current = view;
+        _stage.Children.Clear();
+        animate = animate && previous is not null && IsLoaded && SystemParameters.ClientAreaAnimation;
+        if (animate)
+        {
+            previous!.IsHitTestVisible = false;
+            _stage.Children.Add(previous);
+        }
+        _stage.Children.Add(view);
+        if (animate)
+        {
+            var offset = new TranslateTransform();
+            view.RenderTransform = offset;
+            var fade = Motion.Ease(0, 1, 190);
+            fade.Completed += (_, _) =>
+            {
+                if (!ReferenceEquals(previous, _current)) _stage.Children.Remove(previous);
+            };
+            view.BeginAnimation(OpacityProperty, fade);
+            offset.BeginAnimation(TranslateTransform.XProperty, Motion.Ease(10, 0, 190));
+        }
+
+        if (view.FindName("PrototypeLink1") is Button loginButton)
+            loginButton.Click += (_, _) =>
+            {
+                if (ReferenceEquals(view, _current) && (view is not Desktop4View login || login.TrySubmit()))
+                    Navigate(destination + 1);
+            };
+        if (view.FindName("MenuButton") is Button menuButton)
+            menuButton.Click += (_, _) =>
+            {
+                if (ReferenceEquals(view, _current)) OpenMenu(menuButton);
+            };
     }
 
     private void OpenMenu(Button trigger)
@@ -141,164 +162,71 @@ public sealed class Desktop3PrototypeView : UserControl
             VerticalAlignment = VerticalAlignment.Top,
             RenderTransform = movement
         };
-        Button[] links = { menu.DashboardButton, menu.AssetsButton, menu.AssignmentsButton, menu.MaintenanceButton };
+        Button[] links = { menu.DashboardButton, menu.AssetsButton, menu.AssignmentsButton, menu.MaintenanceButton, menu.UsersButton };
         menu.Highlight(links[_index - 2]);
         for (var i = 0; i < links.Length; i++)
         {
             var destination = i + 2;
             links[i].Click += (_, _) =>
             {
-                CloseMenu(restoreFocus: destination == _index);
-                Follow(new Route(null, destination, 0, TransitionKind.Instant, 0, 0, 0, Curve.Linear));
+                if (_menuClosing) return;
+                CloseMenu(restoreFocus: destination == _index, animate: destination == _index);
+                Navigate(destination);
             };
         }
 
         var backdrop = new Border { Background = new SolidColorBrush(Color.FromArgb(128, 0, 0, 0)) };
         backdrop.MouseLeftButtonDown += (_, _) => CloseMenu();
         menu.CloseButton.Click += (_, _) => CloseMenu();
+        menu.LogoutButton.Click += (_, _) =>
+        {
+            if (_menuClosing) return;
+            CloseMenu(restoreFocus: false, animate: false);
+            Navigate(0, animate: false);
+            if (_current?.FindName("PrototypeLink1") is Button login) login.Focus();
+        };
         _menuTrigger = trigger;
         _menuLayer = new Grid();
         _menuLayer.Children.Add(backdrop);
         _menuLayer.Children.Add(menu);
         _stage.Children.Add(_menuLayer);
-        var duration = TimeSpan.FromMilliseconds(300);
-        movement.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimationUsingKeyFrames
+        if (!SystemParameters.ClientAreaAnimation)
         {
-            KeyFrames =
-            {
-                new DiscreteDoubleKeyFrame(-575, KeyTime.FromTimeSpan(TimeSpan.Zero)),
-                new SplineDoubleKeyFrame(0, KeyTime.FromTimeSpan(duration), new KeySpline(0, 0, 0.58, 1))
-            },
-            FillBehavior = FillBehavior.Stop
-        });
-        backdrop.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration)
-        {
-            FillBehavior = FillBehavior.Stop
-        });
+            menu.CloseButton.Focus();
+            return;
+        }
+        movement.BeginAnimation(TranslateTransform.XProperty, Motion.Ease(-menu.Width, 0, 220));
+        backdrop.BeginAnimation(OpacityProperty, Motion.Ease(0, 1, 220));
         menu.CloseButton.Focus();
     }
 
-    private void CloseMenu(bool restoreFocus = true)
+    private void CloseMenu(bool restoreFocus = true, bool animate = true)
     {
-        if (_menuLayer is null) return;
-        _stage.Children.Remove(_menuLayer);
-        _menuLayer = null;
+        if (_menuLayer is not { } layer || (_menuClosing && animate)) return;
         if (restoreFocus) _menuTrigger?.Focus();
-        _menuTrigger = null;
-    }
 
-    private void StopDelay()
-    {
-        _delay.Stop();
-        _waiting = null;
-    }
-
-    private void ScheduleDelay()
-    {
-        StopDelay();
-        if (!_loaded) return;
-        foreach (var route in _screens[_index].Routes)
+        if (animate && IsLoaded && SystemParameters.ClientAreaAnimation
+            && layer.Children[1] is Frame8View menu && menu.RenderTransform is TranslateTransform movement)
         {
-            if (route.Delay <= 0 || (route.Destination < 0 && _history.Count == 0)) continue;
-            _waiting = route;
-            _delay.Interval = TimeSpan.FromMilliseconds(route.Delay);
-            _delay.Start();
-            return;
-        }
-    }
-
-    private void Follow(Route route)
-    {
-        if (_animation.IsEnabled || (route.Destination < 0 && _history.Count == 0)) return;
-        int next = route.Destination < 0 ? _history.Peek() : route.Destination;
-        if (next == _index) return;
-
-        var incoming = BuildScreen(next);
-        StopDelay();
-        if (route.Destination < 0) _history.Pop();
-        else _history.Push(_index);
-        _index = next;
-        var outgoing = _current;
-        _outgoing = outgoing;
-        _current = incoming;
-
-        if (route.Kind is TransitionKind.MoveOut or TransitionKind.SlideOut) _stage.Children.Insert(0, incoming);
-        else _stage.Children.Add(incoming);
-
-        if (route.Duration <= 0 || route.Kind == TransitionKind.Instant)
-        {
-            FinishTransition();
+            _menuClosing = true;
+            layer.IsHitTestVisible = false;
+            var close = Motion.Ease(movement.X, -menu.Width, 150);
+            close.Completed += (_, _) => RemoveMenu();
+            movement.BeginAnimation(TranslateTransform.XProperty, close);
+            var backdrop = layer.Children[0];
+            backdrop.BeginAnimation(OpacityProperty, Motion.Ease(backdrop.Opacity, 0, 150));
             return;
         }
 
-        Draw(route, outgoing, incoming, 0);
-        _clock.Restart();
-        _draw = () =>
-        {
-            double progress = Math.Min(1, _clock.Elapsed.TotalMilliseconds / route.Duration);
-            Draw(route, outgoing, incoming, Ease(route.Curve, progress));
-            if (progress >= 1) FinishTransition();
-        };
-        _animation.Start();
-    }
+        RemoveMenu();
 
-    private void FinishTransition()
-    {
-        _animation.Stop();
-        _clock.Stop();
-        _draw = null;
-        if (_outgoing is not null) _stage.Children.Remove(_outgoing);
-        _outgoing = null;
-        _current.Opacity = 1;
-        Move(_current, 0, 0);
-        ScheduleDelay();
-    }
-
-    private void Draw(Route route, Grid outgoing, Grid incoming, double progress)
-    {
-        double x = Width * route.X;
-        double y = Height * route.Y;
-        double remaining = 1 - progress;
-        switch (route.Kind)
+        void RemoveMenu()
         {
-            case TransitionKind.Fade:
-                incoming.Opacity = progress;
-                break;
-            case TransitionKind.SlideIn:
-                outgoing.Opacity = remaining;
-                Move(incoming, x * remaining, y * remaining);
-                break;
-            case TransitionKind.SlideOut:
-                incoming.Opacity = progress;
-                Move(outgoing, x * progress, y * progress);
-                break;
-            case TransitionKind.MoveIn:
-                Move(incoming, x * remaining, y * remaining);
-                break;
-            case TransitionKind.MoveOut:
-                Move(outgoing, x * progress, y * progress);
-                break;
-            case TransitionKind.Push:
-                Move(incoming, x * remaining, y * remaining);
-                Move(outgoing, -x * progress, -y * progress);
-                break;
+            if (!ReferenceEquals(_menuLayer, layer)) return;
+            _stage.Children.Remove(layer);
+            _menuLayer = null;
+            _menuTrigger = null;
+            _menuClosing = false;
         }
     }
-
-    private static void Move(Grid layer, double x, double y)
-    {
-        if (layer.RenderTransform is TranslateTransform transform)
-        {
-            transform.X = x;
-            transform.Y = y;
-        }
-    }
-
-    private static double Ease(Curve curve, double value) => curve switch
-    {
-        Curve.In => value * value,
-        Curve.Out => value * (2 - value),
-        Curve.InOut => value * value * (3 - 2 * value),
-        _ => value
-    };
 }

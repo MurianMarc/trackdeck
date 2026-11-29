@@ -4,12 +4,14 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Microsoft.Data.Sqlite;
 
 namespace TrackDeck;
 
 public partial class AssetWorkspace : UserControl
 {
     private readonly AssetStore _store;
+    private IReadOnlyList<Asset> _assets = [];
     private readonly string _page;
     private string _category = "";
     private readonly ObservableCollection<ExtraField> _extraFields = [];
@@ -48,7 +50,7 @@ public partial class AssetWorkspace : UserControl
         ShowCategorySelection();
         ExtraFields.ItemsSource = _extraFields;
         RefreshSelected();
-        Try(() => { RefreshChoices(); Refresh(); }, "");
+        Try(() => Reload(), "");
     }
 
     private Asset? Selected => AssetList.SelectedItem as Asset;
@@ -57,7 +59,7 @@ public partial class AssetWorkspace : UserControl
     {
         tag ??= Selected?.Tag;
         string search = Search.Text.Trim();
-        var rows = _store.Assets.Where(a =>
+        var rows = _assets.Where(a =>
             (_category.Length == 0 || string.Equals(a.Category, _category, StringComparison.OrdinalIgnoreCase))
             && (Matches(a.Tag) || Matches(a.Name) || Matches(a.Category)
                 || Matches(a.Location) || Matches(a.AssignedTo) || Matches(a.Status)
@@ -99,12 +101,19 @@ public partial class AssetWorkspace : UserControl
 
     private void RefreshChoices()
     {
-        var assets = _store.Assets;
+        var assets = _assets;
         string[] defaults = ["Computer", "Projector", "Peripheral", "Network equipment"];
         CategoryInput.ItemsSource = defaults.Concat(assets.Select(asset => asset.Category))
             .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(type => type).ToArray();
         ExtraFields.Tag = assets.SelectMany(asset => asset.Labels?.Keys.AsEnumerable() ?? [])
             .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(label => label).ToArray();
+    }
+
+    private void Reload(string? tag = null)
+    {
+        _assets = _store.Assets;
+        if (_page == "Assets") RefreshChoices();
+        Refresh(tag);
     }
 
     private void OpenTypeSuggestions(object sender, TextCompositionEventArgs e) => CategoryInput.IsDropDownOpen = true;
@@ -170,11 +179,10 @@ public partial class AssetWorkspace : UserControl
         LocationInput.Clear();
         _extraFields.Clear();
         CustomLabels.IsExpanded = false;
-        RefreshChoices();
         _category = "";
         ShowCategorySelection();
         Search.Clear();
-        Refresh(tag);
+        Reload(tag);
     }, "Asset saved.");
 
     private void MoveAsset(object sender, RoutedEventArgs e) =>
@@ -191,7 +199,7 @@ public partial class AssetWorkspace : UserControl
     private void Update(Action<string> action, string message)
     {
         if (Selected is not Asset asset) return;
-        Try(() => { action(asset.Tag); Refresh(asset.Tag); }, message);
+        Try(() => { action(asset.Tag); Reload(asset.Tag); }, message);
     }
 
     private void Try(Action action, string message)
@@ -199,6 +207,7 @@ public partial class AssetWorkspace : UserControl
         try { action(); Feedback.Text = message; }
         catch (InvalidOperationException error) { Feedback.Text = error.Message; }
         catch (JsonException) { Feedback.Text = "The saved asset file is invalid. Restore a valid copy to continue."; }
+        catch (SqliteException) { Feedback.Text = "TrackDeck could not save or read the local database. Try again."; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         { Feedback.Text = "TrackDeck could not access the asset file. Try again after checking the file."; }
     }

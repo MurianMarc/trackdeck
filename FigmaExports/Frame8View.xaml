@@ -42,10 +42,15 @@
              Source="Frame8View.Assets/5-Vector.png" Stretch="Fill" />
       <TextBlock Canvas.Left="75" Canvas.Top="363" Text="Maintenance" />
 
-      <Rectangle Width="322" Height="51" Canvas.Left="11" Canvas.Top="440" Fill="#F4DD6B" Opacity="0.36" />
-      <Image Width="35.648" Height="32.75" Canvas.Left="31.417" Canvas.Top="449.125" Opacity="0.36"
+      <Rectangle x:Name="UsersFill" Width="322" Height="51" Canvas.Left="11" Canvas.Top="440" Fill="#F4DD6B" Opacity="0.36" />
+      <Image x:Name="UsersIcon" Width="35.648" Height="32.75" Canvas.Left="31.417" Canvas.Top="449.125" Opacity="0.36"
              Source="Frame8View.Assets/4-Vector.png" Stretch="Fill" />
       <TextBlock Canvas.Left="75" Canvas.Top="448" Text="Users" />
+      <Border Width="322" Height="51" Canvas.Left="11" Canvas.Top="940" BorderBrush="#5E97D5"
+              BorderThickness="2" CornerRadius="8">
+        <TextBlock Text="Log out" FontSize="24" Foreground="#F4DD6B"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Border>
 
       <Button x:Name="CloseButton" Width="44" Height="44" Canvas.Left="327" Canvas.Top="18"
               AutomationProperties.Name="Close menu" Style="{StaticResource PrototypeHotspot}" />
@@ -57,6 +62,10 @@
               AutomationProperties.Name="Assignments" Style="{StaticResource PrototypeHotspot}" />
       <Button x:Name="MaintenanceButton" Width="322" Height="51" Canvas.Left="10" Canvas.Top="355"
               AutomationProperties.Name="Maintenance" Style="{StaticResource PrototypeHotspot}" />
+      <Button x:Name="UsersButton" Width="322" Height="51" Canvas.Left="11" Canvas.Top="440"
+              AutomationProperties.Name="Users" Style="{StaticResource PrototypeHotspot}" />
+      <Button x:Name="LogoutButton" Width="322" Height="51" Canvas.Left="11" Canvas.Top="940"
+              AutomationProperties.Name="Log out" Style="{StaticResource PrototypeHotspot}" />
     </Canvas>
   </Grid>
 </UserControl>

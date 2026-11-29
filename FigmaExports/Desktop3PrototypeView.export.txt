@@ -1,11 +1,11 @@
-TrackDeck Beta 2.5
+TrackDeck Beta 3.0
 
 Open Desktop3Prototype.sln in Visual Studio and start the WPF application.
-The project embeds the PNG artwork and fonts and has no NuGet dependencies.
+The project embeds its artwork, fonts, and SQLite schema. Restore Microsoft.Data.Sqlite from NuGet.
 
 Login opens the sign-in view. Set up a local account on the first run, then use it to sign in.
-The dashboard clock reads the Windows system clock. Dashboard summary cards still show sample data.
+The dashboard shows live counts, recent activity, and the current clock source.
 Assets searches and registers equipment. Assignment moves, assigns, and returns equipment.
 Maintenance starts and closes repairs. TrackDeck blocks assignment during an open repair.
-Saved data lives in %LOCALAPPDATA%\TrackDeck\Beta2\assets.json.
-Database/schema-draft.sql is a draft for a future database migration.
+The active local database is %LOCALAPPDATA%\TrackDeck\Beta3\trackdeck.db.
+First run imports compatible Beta 2 asset and account JSON in one transaction.

@@ -1,6 +1,7 @@
 <UserControl x:Class="TrackDeck.AssetWorkspace"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:TrackDeck"
              Width="1440" Height="1024" Background="#003566"
              FontFamily="{StaticResource TrackDeckBody}" Foreground="#F4DD6B" FontSize="21">
   <UserControl.Resources>
@@ -18,16 +19,23 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="#5E97D5"
-                    BorderThickness="3" CornerRadius="9" Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
+            <Grid x:Name="Chrome">
+              <Border Background="{TemplateBinding Background}" BorderBrush="#5E97D5"
+                      BorderThickness="3" CornerRadius="9" Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <Border x:Name="Glow" BorderBrush="#A8D0F5" BorderThickness="3" Background="#215E97D5"
+                      CornerRadius="9" Opacity="0" IsHitTestVisible="False" />
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Chrome" Property="BorderBrush" Value="White" />
+                <Setter TargetName="Glow" Property="local:Motion.Highlight" Value="True" />
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Chrome" Property="BorderBrush" Value="White" />
+                <Setter TargetName="Glow" Property="local:Motion.Highlight" Value="True" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.80" />
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Chrome" Property="Opacity" Value="0.43" />
@@ -49,13 +57,17 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
-            <Border x:Name="Field" Background="{TemplateBinding Background}" CornerRadius="9"
-                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-              <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
-            </Border>
+            <Grid>
+              <Border Background="{TemplateBinding Background}" CornerRadius="9"
+                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
+              </Border>
+              <Border x:Name="FieldFocus" BorderBrush="{StaticResource Gold}" BorderThickness="3"
+                      CornerRadius="9" Opacity="0" IsHitTestVisible="False" />
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Field" Property="BorderBrush" Value="{StaticResource Gold}" />
+                <Setter TargetName="FieldFocus" Property="local:Motion.Highlight" Value="True" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -74,15 +86,25 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="DataGridCell">
-            <Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
-              <ContentPresenter VerticalAlignment="Center" />
-            </Border>
+            <Grid Background="{TemplateBinding Background}">
+              <Border x:Name="RowHighlight" Background="#593C76AB" IsHitTestVisible="False" Opacity="0" />
+              <Border Padding="{TemplateBinding Padding}">
+                <ContentPresenter VerticalAlignment="Center" />
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="RowHighlight" Property="local:Motion.Highlight" Value="True" />
+              </Trigger>
+              <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+                <Setter TargetName="RowHighlight" Property="local:Motion.Highlight" Value="True" />
+              </DataTrigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
       <Style.Triggers>
         <Trigger Property="IsSelected" Value="True">
-          <Setter Property="Background" Value="#295688" />
           <Setter Property="Foreground" Value="White" />
         </Trigger>
       </Style.Triggers>

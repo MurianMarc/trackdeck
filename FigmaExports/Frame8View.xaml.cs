@@ -15,5 +15,6 @@ public partial class Frame8View : UserControl
         AssetsFill.Opacity = AssetsIcon.Opacity = active == AssetsButton ? 1 : 0.36;
         AssignmentsFill.Opacity = AssignmentsIcon.Opacity = active == AssignmentsButton ? 1 : 0.36;
         MaintenanceFill.Opacity = MaintenanceIcon.Opacity = active == MaintenanceButton ? 1 : 0.36;
+        UsersFill.Opacity = UsersIcon.Opacity = active == UsersButton ? 1 : 0.36;
     }
 }

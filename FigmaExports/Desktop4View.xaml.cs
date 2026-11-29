@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using TrackDeck;
+using Microsoft.Data.Sqlite;
 
 namespace FigmaExports;
 
@@ -52,7 +53,7 @@ public partial class Desktop4View : UserControl
             }
             return true;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or SqliteException)
         {
             LoginFeedback.Text = "TrackDeck could not access the local account. If you just created an account in another window, reopen TrackDeck.";
             return false;
