@@ -202,10 +202,27 @@
               <TextBox x:Name="TagInput" MaxLength="40" />
               <Label Content="Name" Target="{Binding ElementName=NameInput}" Foreground="White" />
               <TextBox x:Name="NameInput" MaxLength="100" />
-              <Label Content="Category" Target="{Binding ElementName=CategoryInput}" Foreground="White" />
-              <TextBox x:Name="CategoryInput" MaxLength="60" />
+              <Label Content="Asset type" Target="{Binding ElementName=CategoryInput}" Foreground="White" />
+              <ComboBox x:Name="CategoryInput" IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                        MinHeight="42" Margin="0,4,0,14" Padding="8" FontSize="20" Foreground="#003566"
+                        AutomationProperties.Name="Asset type" PreviewTextInput="OpenTypeSuggestions"
+                        ToolTip="Choose a type or type a new one" />
               <Label Content="Location" Target="{Binding ElementName=LocationInput}" Foreground="White" />
               <TextBox x:Name="LocationInput" MaxLength="80" />
+              <Expander x:Name="CustomLabels" Header="+ Custom labels" Foreground="#F4DD6B" Margin="0,0,0,12">
+                <StackPanel Margin="0,8,0,0">
+                  <Label Content="Label name" Target="{Binding ElementName=LabelName}" Foreground="White" />
+                  <ComboBox x:Name="LabelName" IsEditable="True" IsTextSearchEnabled="True"
+                            AutomationProperties.Name="Custom label name" MinHeight="39" FontSize="18"
+                            Foreground="#003566" ToolTip="Choose a label or enter a new name, such as Serial number" />
+                  <Label Content="Value" Target="{Binding ElementName=LabelValue}" Foreground="White" />
+                  <TextBox x:Name="LabelValue" MaxLength="120" />
+                  <Button Content="Add label" Click="AddLabel" />
+                  <ListBox x:Name="PendingLabels" Background="#001D3D" Foreground="White" MaxHeight="110"
+                           AutomationProperties.Name="Labels for this asset" DisplayMemberPath="Display" />
+                  <Button Content="Remove selected label" Click="RemoveLabel" />
+                </StackPanel>
+              </Expander>
               <Button Content="Save asset" Click="AddAsset" />
             </StackPanel>
             <StackPanel x:Name="AssignmentPanel">

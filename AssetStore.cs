@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace TrackDeck;
 
 internal sealed record Asset(string Tag, string Name, string Category, string Location,
-    string AssignedTo = "", string RepairNote = "")
+    string AssignedTo = "", string RepairNote = "", Dictionary<string, string>? Labels = null)
 {
     public string Status => RepairNote.Length > 0 ? "Under maintenance"
         : AssignedTo.Length > 0 ? "Assigned" : "Available";
@@ -38,12 +38,16 @@ internal sealed class AssetStore
         return assets;
     }
 
-    public void Add(string tag, string name, string category, string location)
+    public void Add(string tag, string name, string category, string location,
+        IReadOnlyDictionary<string, string>? labels = null)
     {
-        var asset = new Asset(Required(tag, "Asset tag").ToUpperInvariant(), Required(name, "Name"),
-            Required(category, "Category"), Required(location, "Location"));
         using var writeLock = LockForWrite();
         var assets = Assets;
+        var type = Required(category, "Asset type");
+        if (type.Length > 60) throw new InvalidOperationException("Asset type can be up to 60 characters.");
+        type = assets.Select(a => a.Category).FirstOrDefault(c => c.Equals(type, StringComparison.OrdinalIgnoreCase)) ?? type;
+        var asset = new Asset(Required(tag, "Asset tag").ToUpperInvariant(), Required(name, "Name"),
+            type, Required(location, "Location"), Labels: labels is { Count: > 0 } ? new(labels) : null);
         if (assets.Any(a => string.Equals(a.Tag, asset.Tag, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException("That asset tag already exists.");
         Save([.. assets, asset]);

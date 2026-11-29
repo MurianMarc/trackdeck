@@ -1,4 +1,4 @@
-TrackDeck Beta 2.1
+TrackDeck Beta 2.2
 
 Open Desktop3Prototype.sln in Visual Studio and start the WPF application.
 The project embeds the PNG artwork and fonts and has no NuGet dependencies.
