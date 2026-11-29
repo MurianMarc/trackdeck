@@ -1,44 +1,10 @@
-Figma to WPF
-Desktop - 3
+TrackDeck Beta 1.1
 
-Extract all files together into a FigmaExports folder beside your project's .csproj.
+Open Desktop3Prototype.sln in Visual Studio and start the WPF application.
+The project embeds the PNG artwork and fonts and has no NuGet dependencies.
 
-If the .csproj doesn't already include these PNGs as WPF resources, add this once:
-
-  <ItemGroup>
-    <Resource Include="FigmaExports/**/*.png" />
-  </ItemGroup>
-
-Expand an existing narrower FigmaExports rule to this pattern to avoid duplicate entries.
-
-On your host view's root, declare xmlns:figma="clr-namespace:FigmaExports".
-Place <figma:Desktop3PrototypeView /> where the export should appear.
-
-Prototype routes
-Desktop3View → Desktop4View (Click, Instant, 0 ms)
-  Desktop - 3 / Rectangle 3
-Desktop3View → Desktop4View (Click, Instant, 0 ms)
-  Desktop - 3 / LOGIN
-Desktop4View → Desktop6View (Click, Instant, 0 ms)
-  Desktop - 4 / Frame 5
-
-The export uses measured sizes. Ensure the design's fonts are available to the app.
-
-Conversion notes
-Skipped Desktop - 6 / Component 2: ON_HOVER.
-Skipped Desktop - 6 / Vector: use a single Navigate to or Back action.
-Skipped Desktop - 6 / Component 2: use a single Navigate to or Back action.
-PNG: Desktop - 3 / lucide/projector / Vector (stroke geometry)
-PNG: Desktop - 3 / lucide/monitor-smartphone / Vector (stroke geometry)
-PNG: Desktop - 4 / lucide/monitor-smartphone / Vector (stroke geometry)
-PNG: Desktop - 6 / lucide/radio-receiver / Vector (stroke geometry)
-PNG: Desktop - 6 / lucide/tablet-smartphone / Vector (stroke geometry)
-PNG: Desktop - 6 / Line 2 (stroke geometry)
-PNG: Desktop - 6 / Line 3 (stroke geometry)
-PNG: Desktop - 6 / Line 4 (stroke geometry)
-PNG: Desktop - 6 / Line 5 (transform, blend, mask, or effect)
-PNG: Desktop - 6 / Line 6 (transform, blend, mask, or effect)
-PNG: Desktop - 6 / Line 7 (transform, blend, mask, or effect)
-PNG: Desktop - 6 / Line 8 (transform, blend, mask, or effect)
-PNG: Desktop - 6 / Vector (transform, blend, mask, or effect)
-PNG: Desktop - 6 / Component 2 (transform, blend, mask, or effect)
+The desktop wireframes come from Desktop - 3, 4, 6, 7, and 8 in SEN 201 PROJECT.
+Login opens the sign-in view. Its Login button opens the dashboard.
+The menu opens over Dashboard, Assets, and Assignment with the Figma move-in transition.
+The menu links those three screens. Cancel on Assignment returns to Assets.
+These are prototype screens with sample data.

@@ -2,11 +2,11 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:figma="clr-namespace:FigmaExports"
-        Title="Desktop 3 Prototype"
+        Title="TrackDeck"
         Width="1100" Height="820"
         MinWidth="480" MinHeight="360"
         WindowStartupLocation="CenterScreen"
-        Background="#F1F5F9">
+        Background="#003566">
   <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
     <figma:Desktop3PrototypeView />
   </Viewbox>

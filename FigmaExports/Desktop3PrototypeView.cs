@@ -4,7 +4,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 namespace FigmaExports;
@@ -22,15 +24,16 @@ public sealed class Desktop3PrototypeView : UserControl
         new(static () => new Desktop3View(), new Route[]
         {
             new Route("PrototypeLink1", 1, 0, TransitionKind.Instant, 0, 0, 0, Curve.Linear),
-            new Route("PrototypeLink2", 1, 0, TransitionKind.Instant, 0, 0, 0, Curve.Linear),
         }),
         new(static () => new Desktop4View(), new Route[]
         {
             new Route("PrototypeLink1", 2, 0, TransitionKind.Instant, 0, 0, 0, Curve.Linear),
         }),
-        new(static () => new Desktop6View(), new Route[]
+        new(static () => new Desktop6View(), Array.Empty<Route>()),
+        new(static () => new Desktop7View(), Array.Empty<Route>()),
+        new(static () => new Desktop8View(), new Route[]
         {
-
+            new Route("CancelButton", 3, 0, TransitionKind.Instant, 0, 0, 0, Curve.Linear),
         }),
     };
 
@@ -41,6 +44,8 @@ public sealed class Desktop3PrototypeView : UserControl
     private readonly Stopwatch _clock = new();
     private Grid _current;
     private Grid? _outgoing;
+    private Grid? _menuLayer;
+    private Button? _menuTrigger;
     private Route? _waiting;
     private Action? _draw;
     private int _index;
@@ -53,6 +58,12 @@ public sealed class Desktop3PrototypeView : UserControl
         Content = _stage;
         _current = BuildScreen(0);
         _stage.Children.Add(_current);
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape || _menuLayer is null) return;
+            CloseMenu();
+            e.Handled = true;
+        };
         _animation.Tick += (_, _) => _draw?.Invoke();
         _delay.Tick += (_, _) =>
         {
@@ -70,6 +81,7 @@ public sealed class Desktop3PrototypeView : UserControl
             _loaded = false;
             StopDelay();
             FinishTransition();
+            CloseMenu(restoreFocus: false);
         };
     }
 
@@ -84,6 +96,13 @@ public sealed class Desktop3PrototypeView : UserControl
             RenderTransform = new TranslateTransform()
         };
         layer.Children.Add(view);
+        if (view.FindName("MenuButton") is Button menuButton)
+        {
+            menuButton.Click += (_, _) =>
+            {
+                if (ReferenceEquals(layer, _current) && !_animation.IsEnabled) OpenMenu(menuButton);
+            };
+        }
         foreach (var route in screen.Routes)
         {
             if (route.Hotspot is null) continue;
@@ -97,6 +116,63 @@ public sealed class Desktop3PrototypeView : UserControl
             }
         }
         return layer;
+    }
+
+    private void OpenMenu(Button trigger)
+    {
+        if (_menuLayer is not null) return;
+
+        var movement = new TranslateTransform();
+        var menu = new Frame8View
+        {
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            RenderTransform = movement
+        };
+        Button[] links = { menu.DashboardButton, menu.AssetsButton, menu.AssignmentsButton };
+        menu.Highlight(links[_index - 2]);
+        for (var i = 0; i < links.Length; i++)
+        {
+            var destination = i + 2;
+            links[i].Click += (_, _) =>
+            {
+                CloseMenu(restoreFocus: destination == _index);
+                Follow(new Route(null, destination, 0, TransitionKind.Instant, 0, 0, 0, Curve.Linear));
+            };
+        }
+
+        var backdrop = new Border { Background = new SolidColorBrush(Color.FromArgb(128, 0, 0, 0)) };
+        backdrop.MouseLeftButtonDown += (_, _) => CloseMenu();
+        menu.CloseButton.Click += (_, _) => CloseMenu();
+        _menuTrigger = trigger;
+        _menuLayer = new Grid();
+        _menuLayer.Children.Add(backdrop);
+        _menuLayer.Children.Add(menu);
+        _stage.Children.Add(_menuLayer);
+        var duration = TimeSpan.FromMilliseconds(300);
+        movement.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimationUsingKeyFrames
+        {
+            KeyFrames =
+            {
+                new DiscreteDoubleKeyFrame(-575, KeyTime.FromTimeSpan(TimeSpan.Zero)),
+                new SplineDoubleKeyFrame(0, KeyTime.FromTimeSpan(duration), new KeySpline(0, 0, 0.58, 1))
+            },
+            FillBehavior = FillBehavior.Stop
+        });
+        backdrop.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration)
+        {
+            FillBehavior = FillBehavior.Stop
+        });
+        menu.CloseButton.Focus();
+    }
+
+    private void CloseMenu(bool restoreFocus = true)
+    {
+        if (_menuLayer is null) return;
+        _stage.Children.Remove(_menuLayer);
+        _menuLayer = null;
+        if (restoreFocus) _menuTrigger?.Focus();
+        _menuTrigger = null;
     }
 
     private void StopDelay()

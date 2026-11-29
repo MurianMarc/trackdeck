@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="FigmaExports/**/*.png" />
+    <Resource Include="Fonts/*.ttf" />
   </ItemGroup>
 </Project>

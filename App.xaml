@@ -1,4 +1,19 @@
 <Application x:Class="Desktop3Prototype.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             StartupUri="MainWindow.xaml" />
+             StartupUri="MainWindow.xaml">
+  <Application.Resources>
+    <FontFamily x:Key="TrackDeckBody">./Fonts/#Inter</FontFamily>
+    <FontFamily x:Key="TrackDeckWordmark">./Fonts/#Rubik Glitch</FontFamily>
+    <Style x:Key="PrototypeHotspot" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="Transparent" />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Application.Resources>
+</Application>

@@ -1,0 +1,60 @@
+<UserControl x:Class="FigmaExports.Frame8View"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="386.25" Height="1024"
+             KeyboardNavigation.TabNavigation="Cycle">
+  <UserControl.Resources>
+    <Style TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource TrackDeckBody}" />
+      <Setter Property="FontSize" Value="30" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="#003566" />
+    </Style>
+  </UserControl.Resources>
+  <Grid>
+    <Grid.Clip>
+      <RectangleGeometry Rect="0,0,386.25,1024" RadiusX="8" RadiusY="8" />
+    </Grid.Clip>
+    <Border Background="#003566" CornerRadius="8" BorderBrush="#5E97D5" BorderThickness="10" />
+    <Canvas>
+      <Image Width="377.5" Height="10" Canvas.Top="66" Source="Frame8View.Assets/3-Line1.png" Stretch="Fill" />
+      <Image Width="31.333" Height="31.333" Canvas.Left="333.333" Canvas.Top="24.333"
+             Source="Frame8View.Assets/2-Vector.png" Stretch="Fill" />
+
+      <Image x:Name="DashboardFill" Width="322" Height="51" Canvas.Left="9" Canvas.Top="100"
+             Source="Frame8View.Assets/7-Rectangle8.png" Stretch="Fill" />
+      <Image x:Name="DashboardIcon" Width="32.75" Height="30.5" Canvas.Left="33.125" Canvas.Top="110.75"
+             Source="Frame8View.Assets/8-Vector.png" Stretch="Fill" />
+      <TextBlock Canvas.Left="75" Canvas.Top="108" Text="Dashboard" />
+
+      <Rectangle x:Name="AssetsFill" Width="322" Height="51" Canvas.Left="12" Canvas.Top="188" Fill="#F4DD6B" />
+      <Image x:Name="AssetsIcon" Width="39.5" Height="38.254" Canvas.Left="27.75" Canvas.Top="191.377"
+             Source="Frame8View.Assets/6-Vector.png" Stretch="Fill" />
+      <TextBlock Canvas.Left="75" Canvas.Top="193" Text="Assets" />
+
+      <Rectangle x:Name="AssignmentsFill" Width="322" Height="51" Canvas.Left="10" Canvas.Top="270" Fill="#F4DD6B" />
+      <Image x:Name="AssignmentsIcon" Width="35.75" Height="35.333" Canvas.Left="28.75" Canvas.Top="278.333"
+             Source="Frame8View.Assets/1-Vector.png" Stretch="Fill" />
+      <TextBlock Canvas.Left="75" Canvas.Top="278" Text="Assignments" />
+
+      <Rectangle Width="322" Height="51" Canvas.Left="10" Canvas.Top="355" Fill="#F4DD6B" Opacity="0.36" />
+      <Image Width="39.508" Height="39.509" Canvas.Left="27.749" Canvas.Top="360.743" Opacity="0.36"
+             Source="Frame8View.Assets/5-Vector.png" Stretch="Fill" />
+      <TextBlock Canvas.Left="75" Canvas.Top="363" Text="Maintenance" />
+
+      <Rectangle Width="322" Height="51" Canvas.Left="11" Canvas.Top="440" Fill="#F4DD6B" Opacity="0.36" />
+      <Image Width="35.648" Height="32.75" Canvas.Left="31.417" Canvas.Top="449.125" Opacity="0.36"
+             Source="Frame8View.Assets/4-Vector.png" Stretch="Fill" />
+      <TextBlock Canvas.Left="75" Canvas.Top="448" Text="Users" />
+
+      <Button x:Name="CloseButton" Width="44" Height="44" Canvas.Left="327" Canvas.Top="18"
+              AutomationProperties.Name="Close menu" Style="{StaticResource PrototypeHotspot}" />
+      <Button x:Name="DashboardButton" Width="322" Height="51" Canvas.Left="9" Canvas.Top="100"
+              AutomationProperties.Name="Dashboard" Style="{StaticResource PrototypeHotspot}" />
+      <Button x:Name="AssetsButton" Width="322" Height="51" Canvas.Left="12" Canvas.Top="188"
+              AutomationProperties.Name="Assets" Style="{StaticResource PrototypeHotspot}" />
+      <Button x:Name="AssignmentsButton" Width="322" Height="51" Canvas.Left="10" Canvas.Top="270"
+              AutomationProperties.Name="Assignments" Style="{StaticResource PrototypeHotspot}" />
+    </Canvas>
+  </Grid>
+</UserControl>
