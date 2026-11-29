@@ -1,0 +1,91 @@
+<UserControl x:Class="TrackDeck.AssetWorkspace"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="1440" Height="1024" Background="#003566"
+             FontFamily="{StaticResource TrackDeckBody}" Foreground="#F4DD6B" FontSize="21">
+  <UserControl.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Padding" Value="14,7" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="Background" Value="#F4DD6B" />
+      <Setter Property="Foreground" Value="#003566" />
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="Padding" Value="8" />
+      <Setter Property="Margin" Value="0,4,0,14" />
+    </Style>
+  </UserControl.Resources>
+  <Border BorderBrush="#5E97D5" BorderThickness="11" Padding="32">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="72" />
+        <RowDefinition Height="75" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="72" />
+      </Grid.RowDefinitions>
+      <StackPanel Orientation="Horizontal">
+        <Button x:Name="MenuButton" Content="☰" AutomationProperties.Name="Open menu" VerticalAlignment="Center" />
+        <TextBlock x:Name="Heading" Margin="16,0,0,0" FontSize="48" FontWeight="Bold" VerticalAlignment="Center" />
+      </StackPanel>
+      <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+        <Label Content="Search assets" Target="{Binding ElementName=Search}" Foreground="White" Margin="0,0,12,0" />
+        <TextBox x:Name="Search" Width="580" TextChanged="SearchChanged"
+                 ToolTip="Search by tag, name, category, location, assignee, or status" />
+      </StackPanel>
+      <Grid Grid.Row="2">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="360" />
+        </Grid.ColumnDefinitions>
+        <DataGrid x:Name="AssetList" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                  CanUserAddRows="False" Margin="0,0,24,0" FontSize="19" Foreground="#003566"
+                  SelectionChanged="SelectionChanged" AutomationProperties.Name="Asset list">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Tag" Binding="{Binding Tag}" Width="125" />
+            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" />
+            <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="150" />
+            <DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="110" />
+            <DataGridTextColumn Header="Assigned to" Binding="{Binding AssignedTo}" Width="135" />
+            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="190" />
+          </DataGrid.Columns>
+        </DataGrid>
+        <Border Grid.Column="1" BorderBrush="#5E97D5" BorderThickness="3" CornerRadius="10" Padding="18">
+          <StackPanel>
+            <TextBlock x:Name="SelectedDetails" TextWrapping="Wrap" Margin="0,0,0,12" />
+            <StackPanel x:Name="RegisterPanel">
+              <TextBlock Text="Add asset" FontWeight="Bold" />
+              <Label Content="Asset tag" Target="{Binding ElementName=TagInput}" Foreground="White" />
+              <TextBox x:Name="TagInput" MaxLength="40" />
+              <Label Content="Name" Target="{Binding ElementName=NameInput}" Foreground="White" />
+              <TextBox x:Name="NameInput" MaxLength="100" />
+              <Label Content="Category" Target="{Binding ElementName=CategoryInput}" Foreground="White" />
+              <TextBox x:Name="CategoryInput" MaxLength="60" />
+              <Label Content="Location" Target="{Binding ElementName=LocationInput}" Foreground="White" />
+              <TextBox x:Name="LocationInput" MaxLength="80" />
+              <Button Content="Save asset" Click="AddAsset" />
+            </StackPanel>
+            <StackPanel x:Name="AssignmentPanel">
+              <Label Content="New location" Target="{Binding ElementName=MoveInput}" Foreground="White" />
+              <TextBox x:Name="MoveInput" MaxLength="80" />
+              <Button x:Name="MoveButton" Content="Move asset" Click="MoveAsset" />
+              <Label Content="Person or department" Target="{Binding ElementName=AssigneeInput}" Foreground="White" />
+              <TextBox x:Name="AssigneeInput" MaxLength="100" />
+              <Button x:Name="AssignButton" Content="Assign asset" Click="AssignAsset" />
+              <Button x:Name="ReturnButton" Content="Return asset" Click="ReturnAsset" />
+            </StackPanel>
+            <StackPanel x:Name="RepairPanel">
+              <Label Content="Repair note" Target="{Binding ElementName=RepairInput}" Foreground="White" />
+              <TextBox x:Name="RepairInput" TextWrapping="Wrap" MaxLength="300" Height="110" />
+              <Button x:Name="StartButton" Content="Start repair" Click="StartRepair" />
+              <Button x:Name="CloseButton" Content="Close repair" Click="CloseRepair" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+      <TextBlock x:Name="Feedback" Grid.Row="3" VerticalAlignment="Center" TextWrapping="Wrap"
+                 AutomationProperties.LiveSetting="Polite" />
+    </Grid>
+  </Border>
+</UserControl>

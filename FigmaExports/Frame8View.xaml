@@ -37,8 +37,8 @@
              Source="Frame8View.Assets/1-Vector.png" Stretch="Fill" />
       <TextBlock Canvas.Left="75" Canvas.Top="278" Text="Assignments" />
 
-      <Rectangle Width="322" Height="51" Canvas.Left="10" Canvas.Top="355" Fill="#F4DD6B" Opacity="0.36" />
-      <Image Width="39.508" Height="39.509" Canvas.Left="27.749" Canvas.Top="360.743" Opacity="0.36"
+      <Rectangle x:Name="MaintenanceFill" Width="322" Height="51" Canvas.Left="10" Canvas.Top="355" Fill="#F4DD6B" Opacity="0.36" />
+      <Image x:Name="MaintenanceIcon" Width="39.508" Height="39.509" Canvas.Left="27.749" Canvas.Top="360.743" Opacity="0.36"
              Source="Frame8View.Assets/5-Vector.png" Stretch="Fill" />
       <TextBlock Canvas.Left="75" Canvas.Top="363" Text="Maintenance" />
 
@@ -55,6 +55,8 @@
               AutomationProperties.Name="Assets" Style="{StaticResource PrototypeHotspot}" />
       <Button x:Name="AssignmentsButton" Width="322" Height="51" Canvas.Left="10" Canvas.Top="270"
               AutomationProperties.Name="Assignments" Style="{StaticResource PrototypeHotspot}" />
+      <Button x:Name="MaintenanceButton" Width="322" Height="51" Canvas.Left="10" Canvas.Top="355"
+              AutomationProperties.Name="Maintenance" Style="{StaticResource PrototypeHotspot}" />
     </Canvas>
   </Grid>
 </UserControl>

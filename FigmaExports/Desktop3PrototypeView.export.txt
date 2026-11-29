@@ -1,10 +1,11 @@
-TrackDeck Beta 1.1
+TrackDeck Beta 2.0
 
 Open Desktop3Prototype.sln in Visual Studio and start the WPF application.
 The project embeds the PNG artwork and fonts and has no NuGet dependencies.
 
-The desktop wireframes come from Desktop - 3, 4, 6, 7, and 8 in SEN 201 PROJECT.
 Login opens the sign-in view. Its Login button opens the dashboard.
-The menu opens over Dashboard, Assets, and Assignment with the Figma move-in transition.
-The menu links those three screens. Cancel on Assignment returns to Assets.
-These are prototype screens with sample data.
+The dashboard and sign-in are illustrative. Use the menu for the working screens.
+Assets searches and registers equipment. Assignment moves, assigns, and returns equipment.
+Maintenance starts and closes repairs. TrackDeck blocks assignment during an open repair.
+Saved data lives in %LOCALAPPDATA%\TrackDeck\Beta2\assets.json.
+Database/schema-draft.sql is a draft for a future database migration.

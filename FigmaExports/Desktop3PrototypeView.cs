@@ -2,12 +2,14 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using TrackDeck;
 
 namespace FigmaExports;
 
@@ -19,8 +21,10 @@ public sealed class Desktop3PrototypeView : UserControl
         int X, int Y, int Duration, Curve Curve);
     private sealed record Screen(Func<UserControl> Create, Route[] Routes);
 
-    private readonly Screen[] _screens =
-    {
+    private readonly Screen[] _screens;
+
+    private static Screen[] CreateScreens(AssetStore store) =>
+    [
         new(static () => new Desktop3View(), new Route[]
         {
             new Route("PrototypeLink1", 1, 0, TransitionKind.Instant, 0, 0, 0, Curve.Linear),
@@ -30,12 +34,10 @@ public sealed class Desktop3PrototypeView : UserControl
             new Route("PrototypeLink1", 2, 0, TransitionKind.Instant, 0, 0, 0, Curve.Linear),
         }),
         new(static () => new Desktop6View(), Array.Empty<Route>()),
-        new(static () => new Desktop7View(), Array.Empty<Route>()),
-        new(static () => new Desktop8View(), new Route[]
-        {
-            new Route("CancelButton", 3, 0, TransitionKind.Instant, 0, 0, 0, Curve.Linear),
-        }),
-    };
+        new(() => new AssetWorkspace(store, "Assets"), Array.Empty<Route>()),
+        new(() => new AssetWorkspace(store, "Assignment"), Array.Empty<Route>()),
+        new(() => new AssetWorkspace(store, "Maintenance"), Array.Empty<Route>()),
+    ];
 
     private readonly Grid _stage = new() { ClipToBounds = true };
     private readonly Stack<int> _history = new();
@@ -53,6 +55,9 @@ public sealed class Desktop3PrototypeView : UserControl
 
     public Desktop3PrototypeView()
     {
+        var store = new AssetStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "TrackDeck", "Beta2", "assets.json"));
+        _screens = CreateScreens(store);
         Width = 1440;
         Height = 1024;
         Content = _stage;
@@ -129,7 +134,7 @@ public sealed class Desktop3PrototypeView : UserControl
             VerticalAlignment = VerticalAlignment.Top,
             RenderTransform = movement
         };
-        Button[] links = { menu.DashboardButton, menu.AssetsButton, menu.AssignmentsButton };
+        Button[] links = { menu.DashboardButton, menu.AssetsButton, menu.AssignmentsButton, menu.MaintenanceButton };
         menu.Highlight(links[_index - 2]);
         for (var i = 0; i < links.Length; i++)
         {
