@@ -9,7 +9,7 @@
             <Grid Width="391" Height="58" Canvas.Left="0" Canvas.Top="0">
               <Canvas>
                 <Border Width="391" Height="58" Canvas.Left="0" Canvas.Top="0" Background="#FFF4DD6B" CornerRadius="8" BorderBrush="#FF5E97D5" BorderThickness="8" />
-                <TextBlock Width="83" Canvas.Left="143" Canvas.Top="15" Text="LOGIN" xml:space="preserve" Foreground="#FF003566" FontFamily="{StaticResource TrackDeckBody}" FontSize="24" FontWeight="700" TextAlignment="Left" TextWrapping="Wrap" />
+                <TextBlock x:Name="SubmitCaption" Width="391" Canvas.Top="15" Text="LOGIN" Foreground="#FF003566" FontFamily="{StaticResource TrackDeckBody}" FontSize="24" FontWeight="700" TextAlignment="Center" />
               </Canvas>
             </Grid>
           </Canvas>
@@ -20,19 +20,31 @@
           </Canvas>
         </Grid>
         <TextBlock Width="1393" Canvas.Left="583" Canvas.Top="43" Text="TRACKDECK" xml:space="preserve" Foreground="#FF003566" FontFamily="{StaticResource TrackDeckWordmark}" FontSize="40" FontWeight="400" TextAlignment="Left" TextWrapping="Wrap" />
-        <Border Width="650" Height="546" Canvas.Left="425" Canvas.Top="211" Background="#FF003566" CornerRadius="10.5" BorderBrush="#FF5E97D5" BorderThickness="3" />
+        <Border Width="650" Height="640" Canvas.Left="425" Canvas.Top="211" Background="#FF003566" CornerRadius="10.5" BorderBrush="#FF5E97D5" BorderThickness="3" />
         <Border Width="536" Height="79" Canvas.Left="457" Canvas.Top="439" Background="#FF003566" CornerRadius="11" BorderBrush="#FF5E97D5" BorderThickness="2" />
         <Border Width="536" Height="80" Canvas.Left="457" Canvas.Top="562" Background="#FF003566" CornerRadius="11" BorderBrush="#FF5E97D5" BorderThickness="2" />
-        <TextBlock Width="536" Canvas.Left="457" Canvas.Top="255" Text="Welcome Back!" xml:space="preserve" Foreground="#FFF4DD6B" FontFamily="{StaticResource TrackDeckBody}" FontSize="48" FontWeight="700" TextAlignment="Left" TextWrapping="Wrap" />
-        <TextBlock Width="482" Canvas.Left="457" Canvas.Top="344" Text="Sign in to manage equipment and assets" xml:space="preserve" Foreground="#FFFFFFFF" FontFamily="{StaticResource TrackDeckBody}" FontSize="20" FontWeight="700" TextAlignment="Left" TextWrapping="Wrap" Opacity="0.48" />
-        <TextBox Width="504" Height="61" Canvas.Left="473" Canvas.Top="448"
+        <TextBlock x:Name="LoginHeading" Width="536" Canvas.Left="457" Canvas.Top="255" Text="Welcome Back!" Foreground="#FFF4DD6B" FontFamily="{StaticResource TrackDeckBody}" FontSize="48" FontWeight="700" TextWrapping="Wrap" />
+        <TextBlock x:Name="LoginHint" Width="536" Canvas.Left="457" Canvas.Top="344" Text="Sign in to manage equipment and assets" Foreground="#D3E9FD" FontFamily="{StaticResource TrackDeckBody}" FontSize="20" TextWrapping="Wrap" />
+        <TextBlock Canvas.Left="457" Canvas.Top="410" Text="Username" Foreground="#FFF4DD6B" FontSize="20" />
+        <TextBox x:Name="Username" MaxLength="80" Width="504" Height="61" Canvas.Left="473" Canvas.Top="448"
                  AutomationProperties.Name="Username" FontFamily="{StaticResource TrackDeckBody}"
                  FontSize="24" Foreground="White" CaretBrush="White" Background="Transparent"
                  BorderThickness="0" VerticalContentAlignment="Center" />
-        <PasswordBox Width="504" Height="62" Canvas.Left="473" Canvas.Top="571"
+        <TextBlock Canvas.Left="457" Canvas.Top="533" Text="Password" Foreground="#FFF4DD6B" FontSize="20" />
+        <PasswordBox x:Name="Password" MaxLength="128" Width="504" Height="62" Canvas.Left="473" Canvas.Top="571"
                      AutomationProperties.Name="Password" FontFamily="{StaticResource TrackDeckBody}"
                      FontSize="24" Foreground="White" CaretBrush="White" Background="Transparent"
                      BorderThickness="0" VerticalContentAlignment="Center" />
+        <Canvas x:Name="ConfirmPanel" Width="1440" Height="1024" Visibility="Collapsed">
+          <TextBlock Canvas.Left="457" Canvas.Top="655" Text="Confirm password" Foreground="#FFF4DD6B" FontSize="20" />
+          <Border Width="536" Height="72" Canvas.Left="457" Canvas.Top="684" CornerRadius="11" BorderBrush="#5E97D5" BorderThickness="2" />
+          <PasswordBox x:Name="Confirmation" MaxLength="128" Width="504" Height="58" Canvas.Left="473" Canvas.Top="691"
+                       AutomationProperties.Name="Confirm password" FontFamily="{StaticResource TrackDeckBody}"
+                       FontSize="24" Foreground="White" CaretBrush="White" Background="Transparent"
+                       BorderThickness="0" VerticalContentAlignment="Center" />
+        </Canvas>
+        <TextBlock x:Name="LoginFeedback" Width="535" Canvas.Left="457" Canvas.Top="769" Foreground="#FFD597AE"
+                   FontSize="20" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Canvas>
     </Grid>
     <Canvas>

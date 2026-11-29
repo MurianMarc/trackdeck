@@ -1,10 +1,10 @@
-TrackDeck Beta 2.3
+TrackDeck Beta 2.4
 
 Open Desktop3Prototype.sln in Visual Studio and start the WPF application.
 The project embeds the PNG artwork and fonts and has no NuGet dependencies.
 
-Login opens the sign-in view. Its Login button opens the dashboard.
-The dashboard and sign-in are illustrative. Use the menu for the working screens.
+Login opens the sign-in view. Set up a local account on the first run, then use it to sign in.
+The dashboard clock reads the Windows system clock. Dashboard summary cards still show sample data.
 Assets searches and registers equipment. Assignment moves, assigns, and returns equipment.
 Maintenance starts and closes repairs. TrackDeck blocks assignment during an open repair.
 Saved data lives in %LOCALAPPDATA%\TrackDeck\Beta2\assets.json.

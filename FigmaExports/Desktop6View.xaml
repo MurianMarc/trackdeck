@@ -67,6 +67,12 @@
       <Image Width="60" Height="55" Canvas.Left="35" Canvas.Top="23" Source="Desktop6View.Assets/10-Vector.png" Stretch="Fill" />
       <Image Width="374" Height="58.5" Canvas.Left="1053" Canvas.Top="39" Source="Desktop6View.Assets/11-Component2.png" Stretch="Fill" />
       <TextBlock Width="310" Canvas.Left="105" Canvas.Top="17" Text="Dasboard" xml:space="preserve" Foreground="#FFF4DD6B" FontFamily="{StaticResource TrackDeckBody}" FontSize="48" FontWeight="700" TextAlignment="Left" TextWrapping="NoWrap" />
+      <Border Width="440" Height="58" Canvas.Left="550" Canvas.Top="24" CornerRadius="10"
+              BorderBrush="#5E97D5" BorderThickness="2">
+        <TextBlock x:Name="LocalClock" FontFamily="{StaticResource TrackDeckBody}" Foreground="#F4DD6B"
+                   FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   AutomationProperties.Name="Local system date and time" />
+      </Border>
       <Button x:Name="MenuButton" Width="60" Height="55" Canvas.Left="35" Canvas.Top="23"
               AutomationProperties.Name="Open menu" Style="{StaticResource PrototypeHotspot}" />
     </Canvas>

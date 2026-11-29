@@ -23,17 +23,17 @@ public sealed class Desktop3PrototypeView : UserControl
 
     private readonly Screen[] _screens;
 
-    private static Screen[] CreateScreens(AssetStore store) =>
+    private static Screen[] CreateScreens(AssetStore store, LocalAccount account, TimeProvider clock) =>
     [
         new(static () => new Desktop3View(), new Route[]
         {
             new Route("PrototypeLink1", 1, 0, TransitionKind.Instant, 0, 0, 0, Curve.Linear),
         }),
-        new(static () => new Desktop4View(), new Route[]
+        new(() => new Desktop4View(account), new Route[]
         {
             new Route("PrototypeLink1", 2, 0, TransitionKind.Instant, 0, 0, 0, Curve.Linear),
         }),
-        new(static () => new Desktop6View(), Array.Empty<Route>()),
+        new(() => new Desktop6View(clock), Array.Empty<Route>()),
         new(() => new AssetWorkspace(store, "Assets"), Array.Empty<Route>()),
         new(() => new AssetWorkspace(store, "Assignment"), Array.Empty<Route>()),
         new(() => new AssetWorkspace(store, "Maintenance"), Array.Empty<Route>()),
@@ -53,11 +53,17 @@ public sealed class Desktop3PrototypeView : UserControl
     private int _index;
     private bool _loaded;
 
-    public Desktop3PrototypeView()
+    public Desktop3PrototypeView() : this(
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TrackDeck", "Beta2"),
+        TimeProvider.System)
     {
-        var store = new AssetStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "TrackDeck", "Beta2", "assets.json"));
-        _screens = CreateScreens(store);
+    }
+
+    internal Desktop3PrototypeView(string dataDirectory, TimeProvider clock)
+    {
+        var store = new AssetStore(Path.Combine(dataDirectory, "assets.json"));
+        var account = new LocalAccount(Path.Combine(dataDirectory, "account.json"));
+        _screens = CreateScreens(store, account, clock);
         Width = 1440;
         Height = 1024;
         Content = _stage;
@@ -116,7 +122,8 @@ public sealed class Desktop3PrototypeView : UserControl
             {
                 button.Click += (_, _) =>
                 {
-                    if (ReferenceEquals(layer, _current)) Follow(route);
+                    if (ReferenceEquals(layer, _current)
+                        && (view is not Desktop4View login || login.TrySubmit())) Follow(route);
                 };
             }
         }
