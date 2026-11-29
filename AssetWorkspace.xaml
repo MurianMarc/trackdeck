@@ -4,17 +4,92 @@
              Width="1440" Height="1024" Background="#003566"
              FontFamily="{StaticResource TrackDeckBody}" Foreground="#F4DD6B" FontSize="21">
   <UserControl.Resources>
+    <SolidColorBrush x:Key="Ink" Color="#003566" />
+    <SolidColorBrush x:Key="Outline" Color="#5E97D5" />
+    <SolidColorBrush x:Key="Gold" Color="#F4DD6B" />
     <Style TargetType="Button">
       <Setter Property="Padding" Value="14,7" />
       <Setter Property="Margin" Value="0,0,8,8" />
       <Setter Property="FontSize" Value="20" />
       <Setter Property="Background" Value="#F4DD6B" />
       <Setter Property="Foreground" Value="#003566" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="#5E97D5"
+                    BorderThickness="3" CornerRadius="9" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="White" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Chrome" Property="BorderBrush" Value="White" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Chrome" Property="Opacity" Value="0.43" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Style TargetType="TextBox">
       <Setter Property="FontSize" Value="20" />
       <Setter Property="Padding" Value="8" />
       <Setter Property="Margin" Value="0,4,0,14" />
+      <Setter Property="Background" Value="{StaticResource Ink}" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="CaretBrush" Value="White" />
+      <Setter Property="BorderBrush" Value="{StaticResource Outline}" />
+      <Setter Property="BorderThickness" Value="3" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="Field" Background="{TemplateBinding Background}" CornerRadius="9"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+              <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Field" Property="BorderBrush" Value="{StaticResource Gold}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="DataGridColumnHeader">
+      <Setter Property="Background" Value="#001D3D" />
+      <Setter Property="Foreground" Value="#A8D0F5" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Padding" Value="12,14" />
+    </Style>
+    <Style TargetType="DataGridCell">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="DataGridCell">
+            <Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+              <ContentPresenter VerticalAlignment="Center" />
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Background" Value="#295688" />
+          <Setter Property="Foreground" Value="White" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="AssetCellText" TargetType="TextBlock">
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
     </Style>
   </UserControl.Resources>
   <Border BorderBrush="#5E97D5" BorderThickness="11" Padding="32">
@@ -26,36 +101,103 @@
         <RowDefinition Height="72" />
       </Grid.RowDefinitions>
       <StackPanel Orientation="Horizontal">
-        <Button x:Name="MenuButton" Content="☰" AutomationProperties.Name="Open menu" VerticalAlignment="Center" />
+        <Grid Width="62" Height="56" VerticalAlignment="Center">
+          <Image Source="FigmaExports/Desktop6View.Assets/10-Vector.png" Stretch="Fill" />
+          <Button x:Name="MenuButton" AutomationProperties.Name="Open menu" Margin="0"
+                  Style="{StaticResource PrototypeHotspot}" />
+        </Grid>
         <TextBlock x:Name="Heading" Margin="16,0,0,0" FontSize="48" FontWeight="Bold" VerticalAlignment="Center" />
       </StackPanel>
-      <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
-        <Label Content="Search assets" Target="{Binding ElementName=Search}" Foreground="White" Margin="0,0,12,0" />
-        <TextBox x:Name="Search" Width="580" TextChanged="SearchChanged"
-                 ToolTip="Search by tag, name, category, location, assignee, or status" />
+      <Grid Width="374" Height="48" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <TextBox x:Name="Search" Margin="0" Padding="18,0,51,0" VerticalContentAlignment="Center" TextChanged="SearchChanged"
+                 Background="{StaticResource Gold}" Foreground="{StaticResource Ink}" CaretBrush="{StaticResource Ink}"
+                 BorderThickness="0" AutomationProperties.Name="Search assets" />
+        <TextBlock Margin="19,0,48,0" VerticalAlignment="Center" FontSize="18" FontStyle="Italic"
+                   IsHitTestVisible="False" Foreground="#38506B" Text="Search for tag, name or user">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Setter Property="Visibility" Value="Collapsed" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Text, ElementName=Search}" Value="">
+                  <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+        <Path Data="M 18,10 A 8,8 0 1 1 2,10 A 8,8 0 1 1 18,10 M 16,16 L 22,22"
+              Stroke="{StaticResource Ink}" StrokeThickness="2" IsHitTestVisible="False"
+              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,15,0" />
+      </Grid>
+      <StackPanel x:Name="CategoryFilters" Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button Content="All" Tag="" Click="FilterCategory" />
+        <Button Content="Computers" Tag="Computer" Click="FilterCategory" />
+        <Button Content="Projectors" Tag="Projector" Click="FilterCategory" />
+        <Button Content="Peripherals" Tag="Peripheral" Click="FilterCategory" />
+        <Button Content="Network equipment" Tag="Network equipment" Click="FilterCategory" />
       </StackPanel>
       <Grid Grid.Row="2">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="360" />
+          <ColumnDefinition x:Name="LeftColumn" Width="*" />
+          <ColumnDefinition x:Name="RightColumn" Width="368" />
         </Grid.ColumnDefinitions>
+        <Border x:Name="TablePanel" Background="#001D3D" BorderBrush="#5E97D5" BorderThickness="5"
+                CornerRadius="12" Margin="0,0,20,0" Padding="3">
         <DataGrid x:Name="AssetList" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
-                  CanUserAddRows="False" Margin="0,0,24,0" FontSize="19" Foreground="#003566"
+                  CanUserAddRows="False" HeadersVisibility="Column" RowHeight="61" FontSize="17"
+                  Background="#001D3D" RowBackground="#001D3D" AlternatingRowBackground="#08294B"
+                  Foreground="White" BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#315D87"
                   SelectionChanged="SelectionChanged" AutomationProperties.Name="Asset list">
           <DataGrid.Columns>
-            <DataGridTextColumn Header="Tag" Binding="{Binding Tag}" Width="125" />
-            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" />
-            <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="150" />
-            <DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="110" />
-            <DataGridTextColumn Header="Assigned to" Binding="{Binding AssignedTo}" Width="135" />
-            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="190" />
+            <DataGridTextColumn Header="Tag" Binding="{Binding Tag}" Width="110" ElementStyle="{StaticResource AssetCellText}" />
+            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="190" ElementStyle="{StaticResource AssetCellText}" />
+            <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="135" ElementStyle="{StaticResource AssetCellText}" />
+            <DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="100" ElementStyle="{StaticResource AssetCellText}" />
+            <DataGridTextColumn Header="Assignee" Binding="{Binding AssignedTo}" Width="115" ElementStyle="{StaticResource AssetCellText}" />
+            <DataGridTemplateColumn Header="Status" Width="172">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate>
+                  <Border CornerRadius="9" BorderThickness="2" Padding="7,4" HorizontalAlignment="Left">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Setter Property="BorderBrush" Value="#85C8F1" />
+                        <Setter Property="TextElement.Foreground" Value="#D3E9FD" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Status}" Value="Under maintenance">
+                            <Setter Property="BorderBrush" Value="#F4DD6B" />
+                            <Setter Property="TextElement.Foreground" Value="#F4DD6B" />
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding Status}" Value="Available">
+                            <Setter Property="BorderBrush" Value="#5FF2B7" />
+                            <Setter Property="TextElement.Foreground" Value="#5FF2B7" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding Status}" FontSize="14" FontWeight="Bold" />
+                  </Border>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
           </DataGrid.Columns>
         </DataGrid>
-        <Border Grid.Column="1" BorderBrush="#5E97D5" BorderThickness="3" CornerRadius="10" Padding="18">
+        </Border>
+        <Border x:Name="EditorPanel" Grid.Column="1" BorderBrush="#5E97D5" BorderThickness="5" CornerRadius="12" Padding="18">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel>
-            <TextBlock x:Name="SelectedDetails" TextWrapping="Wrap" Margin="0,0,0,12" />
+            <TextBlock x:Name="EditorTitle" FontSize="32" FontWeight="Bold" Margin="0,0,0,12" />
+            <Border x:Name="SelectionCard" CornerRadius="9" BorderBrush="#5E97D5" BorderThickness="3"
+                    Padding="10" Margin="0,0,0,12">
+              <TextBlock x:Name="SelectedDetails" TextWrapping="Wrap" />
+            </Border>
+            <Border x:Name="AssignmentAlert" Visibility="Collapsed" Background="#D3E9FD" BorderBrush="#811315"
+                    BorderThickness="3" CornerRadius="9" Padding="10" Margin="0,0,0,12">
+              <StackPanel>
+                <TextBlock Text="Cannot assign this asset" Foreground="#811315" FontWeight="Bold" FontSize="24" />
+                <TextBlock Text="Close its open repair before assigning it." Foreground="#811315" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
             <StackPanel x:Name="RegisterPanel">
-              <TextBlock Text="Add asset" FontWeight="Bold" />
               <Label Content="Asset tag" Target="{Binding ElementName=TagInput}" Foreground="White" />
               <TextBox x:Name="TagInput" MaxLength="40" />
               <Label Content="Name" Target="{Binding ElementName=NameInput}" Foreground="White" />
@@ -82,6 +224,7 @@
               <Button x:Name="CloseButton" Content="Close repair" Click="CloseRepair" />
             </StackPanel>
           </StackPanel>
+          </ScrollViewer>
         </Border>
       </Grid>
       <TextBlock x:Name="Feedback" Grid.Row="3" VerticalAlignment="Center" TextWrapping="Wrap"

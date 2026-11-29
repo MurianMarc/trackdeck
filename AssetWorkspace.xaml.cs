@@ -8,15 +8,35 @@ namespace TrackDeck;
 public partial class AssetWorkspace : UserControl
 {
     private readonly AssetStore _store;
+    private readonly string _page;
+    private string _category = "";
 
     internal AssetWorkspace(AssetStore store, string page)
     {
         _store = store;
+        _page = page;
         InitializeComponent();
         Heading.Text = page;
+        EditorTitle.Text = page switch
+        {
+            "Assets" => "Add Asset",
+            "Assignment" => "Assign / Transfer Asset",
+            _ => "Maintenance Record"
+        };
         RegisterPanel.Visibility = page == "Assets" ? Visibility.Visible : Visibility.Collapsed;
         AssignmentPanel.Visibility = page == "Assignment" ? Visibility.Visible : Visibility.Collapsed;
         RepairPanel.Visibility = page == "Maintenance" ? Visibility.Visible : Visibility.Collapsed;
+        CategoryFilters.Visibility = page == "Assets" ? Visibility.Visible : Visibility.Hidden;
+        SelectionCard.Visibility = page == "Assets" ? Visibility.Collapsed : Visibility.Visible;
+        if (page == "Assignment")
+        {
+            LeftColumn.Width = new GridLength(485);
+            RightColumn.Width = new GridLength(1, GridUnitType.Star);
+            Grid.SetColumn(EditorPanel, 0);
+            Grid.SetColumn(TablePanel, 1);
+            TablePanel.Margin = new Thickness(20, 0, 0, 0);
+        }
+        ShowCategorySelection();
         RefreshSelected();
         Try(() => Refresh(), "");
     }
@@ -27,8 +47,10 @@ public partial class AssetWorkspace : UserControl
     {
         tag ??= Selected?.Tag;
         string search = Search.Text.Trim();
-        var rows = _store.Assets.Where(a => Matches(a.Tag) || Matches(a.Name) || Matches(a.Category)
-            || Matches(a.Location) || Matches(a.AssignedTo) || Matches(a.Status)).ToArray();
+        var rows = _store.Assets.Where(a =>
+            (_category.Length == 0 || string.Equals(a.Category, _category, StringComparison.OrdinalIgnoreCase))
+            && (Matches(a.Tag) || Matches(a.Name) || Matches(a.Category)
+                || Matches(a.Location) || Matches(a.AssignedTo) || Matches(a.Status))).ToArray();
         AssetList.ItemsSource = rows;
         AssetList.SelectedItem = rows.FirstOrDefault(a => a.Tag == tag);
 
@@ -39,6 +61,7 @@ public partial class AssetWorkspace : UserControl
     {
         var asset = Selected;
         bool repairing = asset?.RepairNote.Length > 0;
+        AssignmentAlert.Visibility = repairing && _page == "Assignment" ? Visibility.Visible : Visibility.Collapsed;
         SelectedDetails.Text = asset is null ? "Select an asset in the list." :
             asset.Tag + " · " + asset.Name + "\n" + asset.Status
             + (repairing ? "\n" + asset.RepairNote : "");
@@ -59,6 +82,23 @@ public partial class AssetWorkspace : UserControl
 
     private void SelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshSelected();
 
+    private void FilterCategory(object sender, RoutedEventArgs e)
+    {
+        _category = ((Button)sender).Tag as string ?? "";
+        ShowCategorySelection();
+        Try(() => Refresh(), "");
+    }
+
+    private void ShowCategorySelection()
+    {
+        foreach (var button in CategoryFilters.Children.OfType<Button>())
+        {
+            bool selected = Equals(button.Tag, _category);
+            button.Background = (System.Windows.Media.Brush)FindResource(selected ? "Gold" : "Ink");
+            button.Foreground = (System.Windows.Media.Brush)FindResource(selected ? "Ink" : "Gold");
+        }
+    }
+
     private void AddAsset(object sender, RoutedEventArgs e) => Try(() =>
     {
         var tag = TagInput.Text.Trim().ToUpperInvariant();
@@ -67,6 +107,8 @@ public partial class AssetWorkspace : UserControl
         NameInput.Clear();
         CategoryInput.Clear();
         LocationInput.Clear();
+        _category = "";
+        ShowCategorySelection();
         Search.Clear();
         Refresh(tag);
     }, "Asset saved.");
