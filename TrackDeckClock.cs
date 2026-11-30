@@ -22,6 +22,7 @@ internal sealed class TrackDeckClock
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(TimeSpan.FromSeconds(3));
+        bool synchronized = false;
         try
         {
             using var client = new UdpClient();
@@ -46,12 +47,18 @@ internal sealed class TrackDeckClock
             const double eraSize = 4294967296;
             double era = Math.Round(((_system.GetUtcNow() - NtpEpoch).TotalSeconds - seconds) / eraSize);
             DateTimeOffset utc = NtpEpoch.AddSeconds(seconds + era * eraSize + fraction / eraSize) + elapsed / 2;
+            if (cancellation.IsCancellationRequested) return false;
             _sample = (utc, received);
+            synchronized = true;
             return true;
         }
         catch (Exception error) when (error is SocketException or OperationCanceledException)
         {
             return false;
+        }
+        finally
+        {
+            if (!synchronized) _sample = null;
         }
     }
 }

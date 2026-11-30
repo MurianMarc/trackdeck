@@ -10,6 +10,7 @@
     <Resource Include="FigmaExports/**/*.png" />
     <Resource Include="Fonts/*.ttf" />
     <EmbeddedResource Include="Database/schema.sql" LogicalName="TrackDeck.schema.sql" />
+    <EmbeddedResource Include="Database/upgrade-v2.sql" LogicalName="TrackDeck.upgrade-v2.sql" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />
   </ItemGroup>
 </Project>

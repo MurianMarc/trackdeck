@@ -176,7 +176,7 @@
             <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="135" ElementStyle="{StaticResource AssetCellText}" />
             <DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="100" ElementStyle="{StaticResource AssetCellText}" />
             <DataGridTextColumn Header="Assignee" Binding="{Binding AssignedTo}" Width="115" ElementStyle="{StaticResource AssetCellText}" />
-            <DataGridTemplateColumn Header="Status" Width="172">
+            <DataGridTemplateColumn Header="Status" SortMemberPath="Status" Width="172">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
                   <Border CornerRadius="9" BorderThickness="2" Padding="7,4" HorizontalAlignment="Left">
@@ -281,7 +281,7 @@
               <Button x:Name="ReturnButton" Content="Return asset" Click="ReturnAsset" />
             </StackPanel>
             <StackPanel x:Name="RepairPanel">
-              <Label Content="Repair note" Target="{Binding ElementName=RepairInput}" Foreground="White" />
+              <Label x:Name="RepairNoteLabel" Content="Repair note" Target="{Binding ElementName=RepairInput}" Foreground="White" />
               <TextBox x:Name="RepairInput" TextWrapping="Wrap" MaxLength="300" Height="110" />
               <Button x:Name="StartButton" Content="Start repair" Click="StartRepair" />
               <Button x:Name="CloseButton" Content="Close repair" Click="CloseRepair" />

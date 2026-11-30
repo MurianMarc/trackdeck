@@ -6,11 +6,14 @@ using Microsoft.Data.Sqlite;
 namespace TrackDeck;
 
 internal sealed record Asset(string Tag, string Name, string Category, string Location,
-    string AssignedTo = "", string RepairNote = "", Dictionary<string, string>? Labels = null)
+    string AssignedTo = "", string RepairNote = "", Dictionary<string, string>? Labels = null,
+    long? AssignmentId = null, long? RepairId = null)
 {
     public string Status => RepairNote.Length > 0 ? "Under maintenance"
         : AssignedTo.Length > 0 ? "Assigned" : "Available";
 }
+
+internal sealed class StaleAssetException() : InvalidOperationException("This asset changed in another window. Review its current details and try again.");
 
 internal sealed class AssetStore(string directory, TrackDeckClock clock, string? legacyDirectory = null)
 {
@@ -27,6 +30,7 @@ internal sealed class AssetStore(string directory, TrackDeckClock clock, string?
         try
         {
             connection.Open();
+            connection.CreateCollation("TRACKDECK_NOCASE", StringComparer.OrdinalIgnoreCase.Compare);
             if (!_initialized)
             {
                 using var transaction = connection.BeginTransaction(deferred: false);
@@ -34,14 +38,15 @@ internal sealed class AssetStore(string directory, TrackDeckClock clock, string?
                 version.Transaction = transaction;
                 version.CommandText = "PRAGMA user_version";
                 long current = (long)version.ExecuteScalar()!;
+                var db = new Session(connection, transaction);
                 if (current == 0)
                 {
-                    using var schema = typeof(AssetStore).Assembly.GetManifestResourceStream("TrackDeck.schema.sql")!;
-                    using var reader = new StreamReader(schema);
-                    new Session(connection, transaction).Run(reader.ReadToEnd());
-                    Import(new Session(connection, transaction));
+                    ApplySchema(db, "TrackDeck.schema.sql");
+                    Import(db);
                 }
-                else if (current != 1)
+                if (current is 0 or 1)
+                    ApplySchema(db, "TrackDeck.upgrade-v2.sql");
+                else if (current != 2)
                     throw new InvalidOperationException("This database version is not supported.");
                 transaction.Commit();
                 _initialized = true;
@@ -53,6 +58,13 @@ internal sealed class AssetStore(string directory, TrackDeckClock clock, string?
             connection.Dispose();
             throw;
         }
+    }
+
+    private static void ApplySchema(Session db, string resource)
+    {
+        using var schema = typeof(AssetStore).Assembly.GetManifestResourceStream(resource)!;
+        using var reader = new StreamReader(schema);
+        db.Run(reader.ReadToEnd());
     }
 
     private void Import(Session db)
@@ -95,14 +107,22 @@ internal sealed class AssetStore(string directory, TrackDeckClock clock, string?
         get
         {
             using var connection = Open();
-            var db = new Session(connection);
+            using var transaction = connection.BeginTransaction(deferred: true);
+            var db = new Session(connection, transaction);
             var fields = db.Read("SELECT v.asset_id, f.name, v.value FROM asset_field_values v JOIN field_definitions f ON f.id=v.field_id",
                 row => (Id: row.GetInt64(0), Name: row.GetString(1), Value: row.GetString(2)))
                 .GroupBy(field => field.Id).ToDictionary(group => group.Key,
                     group => group.ToDictionary(field => field.Name, field => field.Value, StringComparer.OrdinalIgnoreCase));
-            return db.Read("SELECT id, tag, name, asset_type, location, coalesce(assignee,''), coalesce(repair_note,'') FROM current_assets ORDER BY tag",
-                row => new Asset(row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4),
-                    row.GetString(5), row.GetString(6), fields.GetValueOrDefault(row.GetInt64(0))));
+            return db.Read("""
+                SELECT a.id, a.tag, a.name, a.asset_type, a.location, coalesce(a.assignee,''),
+                       coalesce(a.repair_note,''), assignment.id, repair.id
+                FROM current_assets a
+                LEFT JOIN assignments assignment ON assignment.asset_id=a.id AND assignment.returned_at IS NULL
+                LEFT JOIN repairs repair ON repair.asset_id=a.id AND repair.closed_at IS NULL
+                ORDER BY a.tag
+                """, row => new Asset(row.GetString(1), row.GetString(2), row.GetString(3), row.GetString(4),
+                    row.GetString(5), row.GetString(6), fields.GetValueOrDefault(row.GetInt64(0)),
+                    row.IsDBNull(7) ? null : row.GetInt64(7), row.IsDBNull(8) ? null : row.GetInt64(8)));
         }
     }
 
@@ -116,43 +136,66 @@ internal sealed class AssetStore(string directory, TrackDeckClock clock, string?
         Log(db, id, "registered", "Registered asset");
     });
 
-    public void Move(string tag, string location) => Change(tag, "moved", db =>
+    public bool Move(string tag, string location) => Change(tag, "moved", db =>
     {
-        long locationId = Lookup(db.Session, "locations", Required(location, "Location", 80));
-        return db.Session.Run("UPDATE assets SET location_id=$p1 WHERE id=$p0 AND location_id<>$p1", db.Id, locationId);
+        location = Required(location, "Location", 80);
+        if (string.Equals((string?)db.Session.Scalar("SELECT location FROM current_assets WHERE id=$p0", db.Id),
+                location, StringComparison.OrdinalIgnoreCase))
+            return 0;
+        long locationId = Lookup(db.Session, "locations", location);
+        return db.Session.Run("UPDATE assets SET location_id=$p1 WHERE id=$p0", db.Id, locationId);
     });
 
-    public void Assign(string tag, string name) => Change(tag, "assigned", db =>
+    public bool Assign(Asset asset, string name) => Change(asset.Tag, "assigned", db =>
     {
         if (db.Session.Scalar("SELECT id FROM repairs WHERE asset_id=$p0 AND closed_at IS NULL", db.Id) is not null)
             throw new InvalidOperationException("Close the repair before assigning this asset.");
         var assignee = Required(name, "Assignee", 100);
-        if (Equals(db.Session.Scalar("SELECT assignee FROM assignments WHERE asset_id=$p0 AND returned_at IS NULL", db.Id), assignee))
+        if (asset.AssignmentId != (long?)db.Session.Scalar(
+                "SELECT id FROM assignments WHERE asset_id=$p0 AND returned_at IS NULL", db.Id))
+            throw new StaleAssetException();
+        if (string.Equals(asset.AssignedTo, assignee, StringComparison.OrdinalIgnoreCase))
             return 0;
-        ReturnAssignment(db.Session, db.Id);
-        InsertAssignment(db.Session, db.Id, assignee);
+        string handoff = Stamp(clock.Read().Utc);
+        if (asset.AssignmentId is long current)
+            ReturnAssignment(db.Session, db.Id, current, handoff);
+        InsertAssignment(db.Session, db.Id, assignee, handoff);
         return 1;
     });
 
-    public void Return(string tag) => Change(tag, "returned", db => ReturnAssignment(db.Session, db.Id));
+    public bool Return(Asset asset) => Change(asset.Tag, "returned", db =>
+        ReturnAssignment(db.Session, db.Id, asset.AssignmentId, Stamp(clock.Read().Utc)));
 
-    public void StartRepair(string tag, string note) => Change(tag, "repair_opened", db =>
+    public bool StartRepair(string tag, string note) => Change(tag, "repair_opened", db =>
     {
         if (db.Session.Scalar("SELECT id FROM repairs WHERE asset_id=$p0 AND closed_at IS NULL", db.Id) is not null)
             throw new InvalidOperationException("This asset already has an open repair.");
         return InsertRepair(db.Session, db.Id, note);
     });
 
-    public void CloseRepair(string tag) => Change(tag, "repair_closed", db =>
-        db.Session.Run("UPDATE repairs SET closed_at=max(recorded_at,$p1) WHERE asset_id=$p0 AND closed_at IS NULL",
-            db.Id, Stamp(clock.Read().Utc)));
-
-    private void Change(string tag, string type, Func<(Session Session, long Id), int> update) => Write(db =>
+    public bool CloseRepair(Asset asset, string closingNote) => Change(asset.Tag, "repair_closed", db =>
     {
-        if (db.Scalar("SELECT id FROM assets WHERE tag=$p0", tag) is not long id)
-            throw new InvalidOperationException("Select an asset first.");
-        if (update((db, id)) > 0) Log(db, id, type, type.Replace('_', ' '));
+        closingNote = closingNote.Trim();
+        object note = closingNote.Length == 0 ? DBNull.Value : Required(closingNote, "Closing note", 300);
+        int changed = db.Session.Run("""
+            UPDATE repairs SET closed_at=max(recorded_at,$p1), closing_note=$p3
+            WHERE asset_id=$p0 AND id=$p2 AND closed_at IS NULL
+            """, db.Id, Stamp(clock.Read().Utc), (object?)asset.RepairId ?? DBNull.Value, note);
+        return changed > 0 ? changed : throw new StaleAssetException();
     });
+
+    private bool Change(string tag, string type, Func<(Session Session, long Id), int> update)
+    {
+        bool changed = false;
+        Write(db =>
+        {
+            if (db.Scalar("SELECT id FROM assets WHERE tag=$p0", tag) is not long id)
+                throw new InvalidOperationException("Select an asset first.");
+            changed = update((db, id)) > 0;
+            if (changed) Log(db, id, type, type.Replace('_', ' '));
+        });
+        return changed;
+    }
 
     internal LocalAccount.Credentials? ReadAccount()
     {
@@ -181,7 +224,7 @@ internal sealed class AssetStore(string directory, TrackDeckClock clock, string?
         using var connection = Open();
         return new Session(connection).Read("""
             SELECT assignee, count(*) FROM assignments WHERE returned_at IS NULL
-            GROUP BY assignee COLLATE NOCASE ORDER BY assignee COLLATE NOCASE
+            GROUP BY assignee COLLATE TRACKDECK_NOCASE ORDER BY assignee COLLATE TRACKDECK_NOCASE
             """, row => $"{row.GetString(0)}  ·  {row.GetInt64(1)} assigned").ToArray();
     }
 
@@ -195,10 +238,15 @@ internal sealed class AssetStore(string directory, TrackDeckClock clock, string?
     {
         using var connection = Open();
         return new Session(connection).Read("""
-            SELECT occurred_at, tag, summary FROM asset_activity JOIN assets ON assets.id=asset_id
-            UNION ALL SELECT occurred_at, source, replace(event,'_',' ') FROM time_log
-            ORDER BY occurred_at DESC LIMIT 8
-            """, row => DateTimeOffset.Parse(row.GetString(0), CultureInfo.InvariantCulture).ToLocalTime().ToString("g")
+            SELECT coalesce(a.occurred_at, t.occurred_at), coalesce(assets.tag, t.source),
+                   coalesce(a.summary, replace(t.event,'_',' '))
+            FROM activity_order o
+            LEFT JOIN asset_activity a ON a.id=o.asset_event_id
+            LEFT JOIN assets ON assets.id=a.asset_id
+            LEFT JOIN time_log t ON t.id=o.time_event_id
+            ORDER BY o.id DESC LIMIT 8
+            """, row => DateTimeOffset.Parse(row.GetString(0), CultureInfo.InvariantCulture)
+                .ToUniversalTime().ToString("dd MMM yyyy HH:mm:ss 'UTC'", CultureInfo.CurrentCulture)
                 + "   ·   " + row.GetString(1) + "   ·   " + row.GetString(2)).ToArray();
     }
 
@@ -225,17 +273,25 @@ internal sealed class AssetStore(string directory, TrackDeckClock clock, string?
 
     private static long Lookup(Session db, string table, string name)
     {
-        db.Run($"INSERT INTO {table}(name) VALUES ($p0) ON CONFLICT(name) DO NOTHING", name);
-        return (long)db.Scalar($"SELECT id FROM {table} WHERE name=$p0", name)!;
+        if (db.Scalar($"SELECT id FROM {table} WHERE name=$p0 COLLATE TRACKDECK_NOCASE ORDER BY id LIMIT 1", name) is long id)
+            return id;
+        return (long)db.Scalar($"INSERT INTO {table}(name) VALUES ($p0) RETURNING id", name)!;
     }
 
-    private int InsertAssignment(Session db, long id, string assignee) =>
-        db.Run("INSERT INTO assignments(asset_id,assignee,recorded_at) VALUES ($p0,$p1,$p2)",
-            id, Required(assignee, "Assignee", 100), Stamp(clock.Read().Utc));
+    private int InsertAssignment(Session db, long id, string assignee, string? timestamp = null) =>
+        db.Run("""
+            INSERT INTO assignments(asset_id,assignee,recorded_at)
+            VALUES ($p0,$p1,max($p2,coalesce((SELECT max(returned_at) FROM assignments WHERE asset_id=$p0),$p2)))
+            """, id, Required(assignee, "Assignee", 100), timestamp ?? Stamp(clock.Read().Utc));
 
-    private int ReturnAssignment(Session db, long id) =>
-        db.Run("UPDATE assignments SET returned_at=max(recorded_at,$p1) WHERE asset_id=$p0 AND returned_at IS NULL",
-            id, Stamp(clock.Read().Utc));
+    private static int ReturnAssignment(Session db, long id, long? assignmentId, string timestamp)
+    {
+        int changed = db.Run("""
+            UPDATE assignments SET returned_at=max(recorded_at,$p1)
+            WHERE asset_id=$p0 AND id=$p2 AND returned_at IS NULL
+            """, id, timestamp, (object?)assignmentId ?? DBNull.Value);
+        return changed > 0 ? changed : throw new StaleAssetException();
+    }
 
     private int InsertRepair(Session db, long id, string note) =>
         db.Run("INSERT INTO repairs(asset_id,note,recorded_at) VALUES ($p0,$p1,$p2)",

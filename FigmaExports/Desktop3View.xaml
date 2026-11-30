@@ -40,6 +40,8 @@
     <Canvas>
       <Button x:Name="PrototypeLink1" Width="391" Height="58" Canvas.Left="279" Canvas.Top="391"
               AutomationProperties.Name="Login" Style="{StaticResource PrototypeHotspot}" />
+      <Button x:Name="SignUpButton" Width="391" Height="58" Canvas.Left="707" Canvas.Top="391"
+              AutomationProperties.Name="Sign up" Style="{StaticResource PrototypeHotspot}" />
     </Canvas>
   </Grid>
 </UserControl>

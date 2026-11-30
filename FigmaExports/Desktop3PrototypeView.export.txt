@@ -1,4 +1,4 @@
-TrackDeck Beta 3.0
+TrackDeck Beta 3.1
 
 Open Desktop3Prototype.sln in Visual Studio and start the WPF application.
 The project embeds its artwork, fonts, and SQLite schema. Restore Microsoft.Data.Sqlite from NuGet.

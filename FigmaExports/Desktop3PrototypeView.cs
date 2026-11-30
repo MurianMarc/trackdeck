@@ -75,7 +75,6 @@ public sealed class Desktop3PrototypeView : UserControl
                         try
                         {
                             _store.LogTime("clock_synchronized");
-                            if (_current is Desktop6View active) active.RefreshActivity();
                         }
                         catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
                         {
@@ -144,6 +143,8 @@ public sealed class Desktop3PrototypeView : UserControl
                 if (ReferenceEquals(view, _current) && (view is not Desktop4View login || login.TrySubmit()))
                     Navigate(destination + 1);
             };
+        if (view.FindName("SignUpButton") is Button signUp)
+            signUp.Click += (_, _) => { if (ReferenceEquals(view, _current)) Navigate(1); };
         if (view.FindName("MenuButton") is Button menuButton)
             menuButton.Click += (_, _) =>
             {

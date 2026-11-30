@@ -84,7 +84,8 @@ public partial class AssetWorkspace : UserControl
             + (hasLabels ? "\n" + string.Join("\n", labels!.Select(field => field.Key + " · " + field.Value)) : "");
         MoveInput.Text = asset?.Location ?? "";
         AssigneeInput.Text = asset?.AssignedTo ?? "";
-        RepairInput.Text = asset?.RepairNote ?? "";
+        RepairInput.Clear();
+        RepairNoteLabel.Content = repairing ? "Closing note (optional)" : "Repair note";
         MoveButton.IsEnabled = asset is not null;
         AssignButton.IsEnabled = asset is not null && !repairing;
         ReturnButton.IsEnabled = asset?.AssignedTo.Length > 0;
@@ -186,25 +187,49 @@ public partial class AssetWorkspace : UserControl
     }, "Asset saved.");
 
     private void MoveAsset(object sender, RoutedEventArgs e) =>
-        Update(tag => _store.Move(tag, MoveInput.Text), "Location updated.");
+        Update(asset => _store.Move(asset.Tag, MoveInput.Text), "Location updated.", preserveAssignee: true);
     private void AssignAsset(object sender, RoutedEventArgs e) =>
-        Update(tag => _store.Assign(tag, AssigneeInput.Text), "Asset assigned.");
+        Update(asset => _store.Assign(asset, AssigneeInput.Text), "Asset assigned.", preserveLocation: true);
     private void ReturnAsset(object sender, RoutedEventArgs e) =>
-        Update(_store.Return, "Asset returned.");
+        Update(_store.Return, "Asset returned.", preserveLocation: true);
     private void StartRepair(object sender, RoutedEventArgs e) =>
-        Update(tag => _store.StartRepair(tag, RepairInput.Text), "Repair opened.");
+        Update(asset => _store.StartRepair(asset.Tag, RepairInput.Text), "Repair opened.");
     private void CloseRepair(object sender, RoutedEventArgs e) =>
-        Update(_store.CloseRepair, "Repair closed.");
+        Update(asset => _store.CloseRepair(asset, RepairInput.Text), "Repair closed.");
 
-    private void Update(Action<string> action, string message)
+    private void Update(Func<Asset, bool> action, string message, bool preserveLocation = false, bool preserveAssignee = false)
     {
         if (Selected is not Asset asset) return;
-        Try(() => { action(asset.Tag); Reload(asset.Tag); }, message);
+        string? locationDraft = preserveLocation && MoveInput.Text != asset.Location ? MoveInput.Text : null;
+        string? assigneeDraft = preserveAssignee && AssigneeInput.Text != asset.AssignedTo ? AssigneeInput.Text : null;
+        Try(() =>
+        {
+            string feedback;
+            try
+            {
+                feedback = action(asset) ? message : "No changes to save.";
+            }
+            catch (StaleAssetException error)
+            {
+                feedback = error.Message;
+            }
+            Reload(asset.Tag);
+            if (Selected?.Tag == asset.Tag)
+            {
+                if (locationDraft is not null) MoveInput.Text = locationDraft;
+                if (assigneeDraft is not null) AssigneeInput.Text = assigneeDraft;
+            }
+            Feedback.Text = feedback;
+        }, null);
     }
 
-    private void Try(Action action, string message)
+    private void Try(Action action, string? message)
     {
-        try { action(); Feedback.Text = message; }
+        try
+        {
+            action();
+            if (message is not null) Feedback.Text = message;
+        }
         catch (InvalidOperationException error) { Feedback.Text = error.Message; }
         catch (JsonException) { Feedback.Text = "The saved asset file is invalid. Restore a valid copy to continue."; }
         catch (SqliteException) { Feedback.Text = "TrackDeck could not save or read the local database. Try again."; }
