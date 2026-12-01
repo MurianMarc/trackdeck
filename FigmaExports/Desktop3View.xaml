@@ -1,47 +1,14 @@
-<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="FigmaExports.Desktop3View" Width="1440" Height="1024">
-  <Grid ClipToBounds="True">
-    <Grid Width="1440" Height="1024" ClipToBounds="True">
-      <Border Background="#FF003566" BorderBrush="#FF5E97D5" BorderThickness="11" />
-      <Canvas>
-        <Border Width="1353" Height="239" Canvas.Left="43" Canvas.Top="46" Background="#FFF4DD6B" CornerRadius="19.5" BorderBrush="#FF5E97D5" BorderThickness="21" />
-        <TextBlock Width="1393" Canvas.Left="218" Canvas.Top="66" Text="TRACKDECK" xml:space="preserve" Foreground="#FF003566" FontFamily="{StaticResource TrackDeckWordmark}" FontSize="150" FontWeight="400" TextAlignment="Left" TextWrapping="Wrap" />
-        <Border Width="391" Height="58" Canvas.Left="279" Canvas.Top="391" Background="#FFF4DD6B" CornerRadius="8" BorderBrush="#FF5E97D5" BorderThickness="8" />
-        <Border Width="391" Height="58" Canvas.Left="707" Canvas.Top="391" Background="#FF003566" CornerRadius="8" BorderBrush="#FF5E97D5" BorderThickness="8" />
-        <Border Width="391" Height="305" Canvas.Left="127" Canvas.Top="512" Background="#FF003566" CornerRadius="8" BorderBrush="#FF5E97D5" BorderThickness="8" />
-        <Border Width="391" Height="305" Canvas.Left="524" Canvas.Top="512" Background="#FF003566" CornerRadius="8" BorderBrush="#FF5E97D5" BorderThickness="8" />
-        <Border Width="391" Height="305" Canvas.Left="921" Canvas.Top="512" Background="#FF003566" CornerRadius="8" BorderBrush="#FF5E97D5" BorderThickness="8" />
-        <TextBlock Width="83" Canvas.Left="422" Canvas.Top="406" Text="LOGIN" xml:space="preserve" Foreground="#FF003566" FontFamily="{StaticResource TrackDeckBody}" FontSize="24" FontWeight="700" TextAlignment="Left" TextWrapping="Wrap" />
-        <TextBlock Width="107" Canvas.Left="860" Canvas.Top="406" Text="SIGN UP" xml:space="preserve" Foreground="#FFF4DD6B" FontFamily="{StaticResource TrackDeckBody}" FontSize="24" FontWeight="700" TextAlignment="Left" TextWrapping="Wrap" />
-        <TextBlock Width="1000" Canvas.Left="220" Canvas.Top="309" Text="A reliable Equipment &amp; Asset Management System. Track Hardware, storage, maintenance and progress at any time." xml:space="preserve" Foreground="#FFF4DD6B" FontFamily="{StaticResource TrackDeckBody}" FontSize="24" FontWeight="700" TextAlignment="Center" TextWrapping="Wrap" />
-        <TextBlock Width="148" Canvas.Left="146" Canvas.Top="617" Text="Asset Registry" xml:space="preserve" Foreground="#FFF4DD6B" FontFamily="{StaticResource TrackDeckBody}" FontSize="20" FontWeight="700" TextAlignment="Left" TextWrapping="Wrap" />
-        <TextBlock Width="362" Canvas.Left="543" Canvas.Top="617" Text="Location, Storage &amp; User Tracking" xml:space="preserve" Foreground="#FFF4DD6B" FontFamily="{StaticResource TrackDeckBody}" FontSize="20" FontWeight="700" TextAlignment="Left" TextWrapping="Wrap" />
-        <TextBlock Width="217" Canvas.Left="940" Canvas.Top="617" Text="Maintenance Monitor" xml:space="preserve" Foreground="#FFF4DD6B" FontFamily="{StaticResource TrackDeckBody}" FontSize="20" FontWeight="700" TextAlignment="Left" TextWrapping="Wrap" />
-        <Grid Width="270" Height="270" Canvas.Left="0" Canvas.Top="754" Opacity="0.29" ClipToBounds="True">
-          <Canvas>
-            <Image Width="227" Height="193.25" Canvas.Left="21.5" Canvas.Top="32.75" Source="Desktop3View.Assets/1-Vector.png" Stretch="Fill" />
-          </Canvas>
-        </Grid>
-        <Grid Width="175" Height="175" Canvas.Left="1265" Canvas.Top="309" Opacity="0.25" ClipToBounds="True">
-          <Canvas>
-            <Image Width="147.833" Height="133.25" Canvas.Left="13.583" Canvas.Top="20.875" Source="Desktop3View.Assets/2-Vector.png" Stretch="Fill" />
-          </Canvas>
-        </Grid>
-        <Border Width="304" Height="79" Canvas.Left="154" Canvas.Top="675" Background="#FF003566" CornerRadius="11" BorderBrush="#FF5E97D5" BorderThickness="2" />
-        <Border Width="304" Height="79" Canvas.Left="555" Canvas.Top="675" Background="#FF003566" CornerRadius="11" BorderBrush="#FF5E97D5" BorderThickness="2" />
-        <Border Width="304" Height="79" Canvas.Left="961" Canvas.Top="675" Background="#FF003566" CornerRadius="11" BorderBrush="#FF5E97D5" BorderThickness="2" />
-        <Path Canvas.Left="167" Canvas.Top="699" Data="M0,0 H260 M0,19 H260 M0,38 H254" Stroke="#FF5E97D5" StrokeThickness="1.5" StrokeDashArray="3 2" />
-        <Path Canvas.Left="576" Canvas.Top="699" Data="M0,0 H260 M0,19 H260 M0,38 H254" Stroke="#FF5E97D5" StrokeThickness="1.5" StrokeDashArray="3 2" />
-        <Path Canvas.Left="979" Canvas.Top="699" Data="M0,0 H260 M0,19 H260 M0,38 H254" Stroke="#FF5E97D5" StrokeThickness="1.5" StrokeDashArray="3 2" />
-        <Image Width="81.667" Height="59.75" Canvas.Left="153.167" Canvas.Top="544.625" Source="Desktop3View.Assets/monitor.png" Stretch="Fill" />
-        <Image Width="82.5" Height="57.5" Canvas.Left="548.25" Canvas.Top="538.25" Source="Desktop3View.Assets/archive.png" Stretch="Fill" />
-        <Image Width="66.68" Height="66.681" Canvas.Left="944.665" Canvas.Top="539.655" Source="Desktop3View.Assets/wrench.png" Stretch="Fill" />
-      </Canvas>
-    </Grid>
-    <Canvas>
-      <Button x:Name="PrototypeLink1" Width="391" Height="58" Canvas.Left="279" Canvas.Top="391"
-              AutomationProperties.Name="Login" Style="{StaticResource PrototypeHotspot}" />
-      <Button x:Name="SignUpButton" Width="391" Height="58" Canvas.Left="707" Canvas.Top="391"
-              AutomationProperties.Name="Sign up" Style="{StaticResource PrototypeHotspot}" />
-    </Canvas>
-  </Grid>
+<UserControl x:Class="FigmaExports.Desktop3View"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource CanvasBrush}">
+  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+    <TextBlock Text="TrackDeck" FontSize="64" FontWeight="SemiBold"
+               Foreground="{StaticResource Brand}" HorizontalAlignment="Center" Margin="0,0,0,24"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+      <Button x:Name="PrototypeLink1" Content="Log in" Style="{StaticResource PrimaryButton}"
+              MinWidth="104" Margin="0,0,12,0"/>
+      <Button x:Name="SignUpButton" Content="Sign up" MinWidth="104"/>
+    </StackPanel>
+  </StackPanel>
 </UserControl>

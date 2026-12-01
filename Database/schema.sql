@@ -145,6 +145,6 @@ CREATE TABLE time_log (
   id INTEGER PRIMARY KEY,
   event TEXT NOT NULL CHECK(event IN ('account_created', 'signed_in', 'clock_synchronized')),
   occurred_at TEXT NOT NULL CHECK(strftime('%Y-%m-%dT%H:%M:%fZ', occurred_at, '+0 seconds') IS occurred_at),
-  source TEXT NOT NULL CHECK(source IN ('Windows', 'Internet UTC'))
+  source TEXT NOT NULL CHECK(source = 'Windows')
 ) STRICT;
 PRAGMA user_version = 1;

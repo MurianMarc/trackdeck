@@ -14,18 +14,28 @@ internal sealed class LocalAccount(AssetStore store)
 
     public void Create(string username, string password)
     {
-        var salt = RandomNumberGenerator.GetBytes(SaltSize);
-        store.CreateAccount(new Credentials(username, salt, Hash(password, salt)));
+        store.CreateAccount(CreateCredentials(username, password));
+        store.ActorUsername = username;
     }
 
     public bool Verify(string username, string password)
     {
-        var credentials = store.ReadAccount();
+        var credentials = store.ReadAccount(username);
         bool valid = Valid(credentials)
             && CryptographicOperations.FixedTimeEquals(Hash(password, credentials!.Salt), credentials.Hash)
             && username.Equals(credentials.Username, StringComparison.OrdinalIgnoreCase);
-        if (valid) store.LogTime("signed_in");
+        if (valid)
+        {
+            store.LogTime("signed_in");
+            store.ActorUsername = credentials!.Username;
+        }
         return valid;
+    }
+
+    internal static Credentials CreateCredentials(string username, string password)
+    {
+        var salt = RandomNumberGenerator.GetBytes(SaltSize);
+        return new Credentials(username, salt, Hash(password, salt));
     }
 
     internal static bool Valid(Credentials? credentials) =>

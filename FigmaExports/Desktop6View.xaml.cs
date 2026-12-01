@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Microsoft.Data.Sqlite;
@@ -19,6 +20,7 @@ public partial class Desktop6View : UserControl
         _clock = clock;
         _store = store;
         InitializeComponent();
+        SizeChanged += (_, e) => Statuses.Tag = e.NewSize.Width < 860 ? 2 : 4;
         ShowCounts(store.Counts());
         RefreshActivity();
         RefreshClock();
@@ -35,10 +37,10 @@ public partial class Desktop6View : UserControl
     {
         Statuses.ItemsSource = new[]
         {
-            new { Label = "Total assets", Count = counts.Total, Color = "#5E97D5" },
-            new { Label = "Available", Count = counts.Available, Color = "#5FF2B7" },
-            new { Label = "Assigned", Count = counts.Assigned, Color = "#F4DD6B" },
-            new { Label = "Under maintenance", Count = counts.Repair, Color = "#E591B7" }
+            new { Label = "Total assets", Count = counts.Total, Accent = "#5E97D5", Ink = "#0E1664" },
+            new { Label = "Available", Count = counts.Available, Accent = "#5FF2B7", Ink = "#0E1664" },
+            new { Label = "Assigned", Count = counts.Assigned, Accent = "#F4DD6B", Ink = "#0E1664" },
+            new { Label = "Under maintenance", Count = counts.Repair, Accent = "#F39138", Ink = "#9B4500" }
         };
     }
 
@@ -65,14 +67,14 @@ public partial class Desktop6View : UserControl
 
     internal void RefreshClock()
     {
-        var (utc, source) = _clock.Read();
-        LocalClock.Text = (source == "Internet UTC" ? utc.ToUniversalTime() : _clock.LocalTime(utc))
-            .ToString("ddd, dd MMM yyyy  ·  HH:mm:ss");
-        ClockSource.Text = source == "Windows" ? "Windows · local time" : source;
+        LocalClock.Text = _clock.LocalTime(_clock.UtcNow).ToString("ddd, dd MMM yyyy  ·  HH:mm:ss");
     }
 
     private void RefreshActivity() => ShowActivity(_store.RecentActivity());
 
-    private void ShowActivity(string[] activity) =>
-        Activity.ItemsSource = activity.Length == 0 ? ["No activity yet."] : activity;
+    private void ShowActivity(AssetStore.ActivityEntry[] activity)
+    {
+        Activity.ItemsSource = activity;
+        NoActivity.Visibility = activity.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
 }

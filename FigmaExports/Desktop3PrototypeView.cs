@@ -12,14 +12,15 @@ namespace FigmaExports;
 
 public sealed class Desktop3PrototypeView : UserControl
 {
-    private readonly AssetStore _store;
-    private readonly LocalAccount _account;
+    private readonly AssetStore _localStore;
+    private readonly AssetStore _demoStore;
+    private bool _demoMode;
+    private AssetStore Store => _demoMode ? _demoStore : _localStore;
     private readonly TrackDeckClock _clock;
-    private readonly Grid _stage = new() { ClipToBounds = true, Background = new SolidColorBrush(Color.FromRgb(0, 53, 102)) };
+    private readonly Grid _stage = new() { ClipToBounds = true };
     private Grid? _menuLayer;
     private bool _menuClosing;
     private Button? _menuTrigger;
-    private CancellationTokenSource? _sync;
     private UserControl? _current;
     private int _index;
 
@@ -33,10 +34,9 @@ public sealed class Desktop3PrototypeView : UserControl
     internal Desktop3PrototypeView(string dataDirectory, TimeProvider time, string? legacyDirectory = null)
     {
         _clock = new TrackDeckClock(time);
-        _store = new AssetStore(dataDirectory, _clock, legacyDirectory);
-        _account = new LocalAccount(_store);
-        Width = 1440;
-        Height = 1024;
+        _localStore = new AssetStore(dataDirectory, _clock, legacyDirectory);
+        _demoStore = new AssetStore(Path.Combine(dataDirectory, "Demo"), _clock) { IsDemo = true };
+        _stage.SetResourceReference(Panel.BackgroundProperty, "CanvasBrush");
         Content = _stage;
         Navigate(0);
         PreviewKeyDown += (_, e) =>
@@ -45,64 +45,29 @@ public sealed class Desktop3PrototypeView : UserControl
             CloseMenu();
             e.Handled = true;
         };
-        Loaded += (_, _) =>
-        {
-            if (_sync is not null) return;
-            _sync = new CancellationTokenSource();
-            _ = SynchronizeAsync(_sync.Token);
-        };
-        Unloaded += (_, _) =>
-        {
-            _sync?.Cancel();
-            _sync?.Dispose();
-            _sync = null;
-            CloseMenu(restoreFocus: false, animate: false);
-        };
+        Unloaded += (_, _) => CloseMenu(restoreFocus: false, animate: false);
     }
 
-    private async Task SynchronizeAsync(CancellationToken token)
+    private void Navigate(int destination, bool animate = true, bool refresh = false)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(15));
-        try
-        {
-            do
-            {
-                if (await _clock.SynchronizeAsync(token) && !token.IsCancellationRequested)
-                {
-                    // Clock synchronization need not initialize storage ahead of sign-in.
-                    if (_index >= 2)
-                    {
-                        try
-                        {
-                            _store.LogTime("clock_synchronized");
-                        }
-                        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
-                        {
-                            System.Diagnostics.Trace.TraceWarning("Could not save a clock synchronization event.");
-                        }
-                    }
-                    if (_current is Desktop6View dashboard) dashboard.RefreshClock();
-                }
-            } while (await timer.WaitForNextTickAsync(token));
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-    }
-
-    private void Navigate(int destination, bool animate = true)
-    {
-        if (_current is not null && destination == _index) return;
+        if (_current is not null && destination == _index && !refresh) return;
         UserControl view;
         try
         {
+            if (destination == 0)
+            {
+                Store.ActorUsername = null;
+                _demoMode = false;
+            }
             view = destination switch
             {
                 0 => new Desktop3View(),
-                1 => new Desktop4View(_account),
-                2 => new Desktop6View(_clock, _store),
-                3 => new AssetWorkspace(_store, "Assets"),
-                4 => new AssetWorkspace(_store, "Assignment"),
-                5 => new AssetWorkspace(_store, "Maintenance"),
-                6 => new UsersView(_store),
+                1 => new Desktop4View(new LocalAccount(Store), _demoMode),
+                2 => new Desktop6View(_clock, Store),
+                3 => new AssetWorkspace(Store, "Assets"),
+                4 => new AssetWorkspace(Store, "Assignment"),
+                5 => new AssetWorkspace(Store, "Maintenance"),
+                6 => new UsersView(Store),
                 _ => throw new ArgumentOutOfRangeException(nameof(destination))
             };
         }
@@ -114,6 +79,7 @@ public sealed class Desktop3PrototypeView : UserControl
         }
 
         var previous = _current;
+        if (previous is Desktop4View loginView) loginView.ResetPasswords();
         _index = destination;
         _current = view;
         _stage.Children.Clear();
@@ -145,6 +111,16 @@ public sealed class Desktop3PrototypeView : UserControl
             };
         if (view.FindName("SignUpButton") is Button signUp)
             signUp.Click += (_, _) => { if (ReferenceEquals(view, _current)) Navigate(1); };
+        if (view.FindName("DemoButton") is Button demo)
+            demo.Click += (_, _) =>
+            {
+                if (!ReferenceEquals(view, _current)) return;
+                _demoMode = true;
+                Navigate(1, animate: false, refresh: true);
+                if (ReferenceEquals(view, _current)) _demoMode = false;
+            };
+        if (view.FindName("BackButton") is Button back)
+            back.Click += (_, _) => { if (ReferenceEquals(view, _current)) Navigate(0, animate: false); };
         if (view.FindName("MenuButton") is Button menuButton)
             menuButton.Click += (_, _) =>
             {
@@ -160,7 +136,7 @@ public sealed class Desktop3PrototypeView : UserControl
         var menu = new Frame8View
         {
             HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Top,
+            VerticalAlignment = VerticalAlignment.Stretch,
             RenderTransform = movement
         };
         Button[] links = { menu.DashboardButton, menu.AssetsButton, menu.AssignmentsButton, menu.MaintenanceButton, menu.UsersButton };
@@ -191,7 +167,7 @@ public sealed class Desktop3PrototypeView : UserControl
         _menuLayer.Children.Add(backdrop);
         _menuLayer.Children.Add(menu);
         _stage.Children.Add(_menuLayer);
-        if (!SystemParameters.ClientAreaAnimation)
+        if (!IsLoaded || !SystemParameters.ClientAreaAnimation)
         {
             menu.CloseButton.Focus();
             return;

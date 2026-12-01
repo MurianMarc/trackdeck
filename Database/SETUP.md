@@ -10,4 +10,6 @@ Beta 3.1 upgrades existing Beta 3 databases and databases manually initialized f
 
 ## Clock and activity
 
-TrackDeck starts with the Windows clock and tries Cloudflare's public NTP service in the background. A valid response supplies UTC for the dashboard and event timestamps. If synchronization fails or its sample expires, TrackDeck falls back to Windows time. It does not change the Windows clock. Recent Activity displays UTC and lists newly recorded events in the order TrackDeck saved them. It records successful sign-ins, asset changes, and synchronization events made while signed in. The header labels Windows time as local and synchronized time as Internet UTC. Only the time request is sent to the time server.
+TrackDeck uses the Windows system clock. It stores event timestamps in UTC and displays dashboard times in the Windows local time zone. The dashboard shows equipment activity in save order. Account events are retained in the local database.
+
+Choose **Log in**, then **Demo sign-in**. The demo workspace uses a separate SQLite file at `%LOCALAPPDATA%\TrackDeck\Beta3\Demo\trackdeck.db` and seeds sample equipment and three accounts on first open. Use `demo.inventory`, `demo.assignments`, or `demo.maintenance` with password `1234567890`. All three accounts have the same demo access.
