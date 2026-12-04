@@ -3,12 +3,14 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net9.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Brand/TrackDeck.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="FigmaExports/**/*.png" />
     <Resource Include="Fonts/*.ttf" />
+    <Resource Include="Brand/*.png;Brand/TrackDeck.ico" />
     <EmbeddedResource Include="Database/schema.sql" LogicalName="TrackDeck.schema.sql" />
     <EmbeddedResource Include="Database/upgrade-v2.sql" LogicalName="TrackDeck.upgrade-v2.sql" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />

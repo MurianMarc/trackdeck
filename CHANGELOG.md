@@ -35,7 +35,7 @@ Beta 1.1 closed the wireframe phase.
 
 ### Login and demo workspace
 
-- Uses a white login page with stacked fields, a navy **Log in** button and a blank area reserved for a logo. Password and confirmation fields start masked and use accessible eye controls to switch visibility.
+- Uses a white login page with stacked fields, a navy **Log in** button and the TrackDeck logo. The mark also appears on the landing page, in the navigation drawer and as the Windows application icon. Password and confirmation fields start masked and use accessible eye controls to switch visibility.
 - Adds **Demo sign-in** on the login page. The separate SQLite demo workspace seeds sample equipment and the accounts `demo.inventory`, `demo.assignments` and `demo.maintenance`. All three share the demo password `1234567890` and have equal access within that workspace. The Users screen identifies the signed-in account alongside equipment assignees.
 
 ### Dashboard and time

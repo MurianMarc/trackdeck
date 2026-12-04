@@ -3,6 +3,7 @@
     <DockPanel>
       <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
         <Button x:Name="CloseButton" DockPanel.Dock="Right" Content="×" Width="40" Padding="0" FontSize="22" Style="{StaticResource QuietButton}" AutomationProperties.Name="Close menu" ToolTip="Close menu"/>
+        <Image DockPanel.Dock="Left" Source="/Brand/TrackDeck-mark.png" Width="24" Height="24" Margin="0,0,8,0"/>
         <TextBlock Text="TrackDeck" FontWeight="SemiBold" FontSize="21" VerticalAlignment="Center" Foreground="{StaticResource Brand}"/>
       </DockPanel>
       <Button DockPanel.Dock="Bottom" x:Name="LogoutButton" Content="Log out" HorizontalContentAlignment="Left" Style="{StaticResource QuietButton}" Margin="0,12,0,0"/>

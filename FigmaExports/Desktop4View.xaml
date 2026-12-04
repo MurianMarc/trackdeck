@@ -27,8 +27,8 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
       <Border Width="444" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8,12" Padding="16,0">
         <StackPanel>
-          <!-- Reserved for approved branding artwork. -->
-          <Border x:Name="LogoSpace" Height="56" Margin="0,0,0,8"/>
+          <Image x:Name="LogoSpace" Source="/Brand/TrackDeck-logo.png" Width="86" Height="90"
+                 HorizontalAlignment="Left" Margin="0,0,0,8" AutomationProperties.Name="TrackDeck logo"/>
           <TextBlock x:Name="LoginHeading" Style="{StaticResource PageTitle}"/>
           <TextBlock x:Name="LoginHint" Margin="0,6,0,14" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
           <Label Target="{Binding ElementName=Username}" Content="_Username" Padding="0,0,0,4"/>
